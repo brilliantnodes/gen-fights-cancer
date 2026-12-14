@@ -109,7 +109,7 @@ def lane(st, role, queue, singles):
                 time.sleep(20 * (attempt + 1))
         secs = round(time.time() - t0)
         res = r["result"] if r and isinstance(r["result"], list) else None
-        if res and r["execution"] == "SUCCESS":
+        if res and r["execution"] == "SUCCESS" and r["status"] in ("ACCEPTED", "FINALIZED"):
             for sid, cid, o in zip(batch, cids, res):
                 record_review(st, sid, cid, tx, r, o.get("judgement") or {}, o, secs)
             st.save()
@@ -125,9 +125,27 @@ def lane(st, role, queue, singles):
         st.save()
 
 
+def chain_status(st) -> dict:
+    """Case status as the contract holds it (the source of truth), by case number."""
+    out, start = {}, 0
+    while True:
+        page = S.view(st.d["contract"], "list_cases", [start, 100])
+        for c in page:
+            out[c["case_id"]] = c
+        if len(page) < 100:
+            return out
+        start += 100
+
+
 def review_all(st, sel, lanes):
+    onchain = chain_status(st)
+    for sid, v in list(st.d["reviews"].items()):  # a logged review the contract does not hold (e.g. UNDETERMINED) is dropped
+        if onchain[v["case_id"]]["status"] == "OPEN":
+            st.d.setdefault("dropped_reviews", []).append(v)
+            del st.d["reviews"][sid]
+    st.save()
     queue = [x["raw"]["source_id"] for x in sel
-             if st.d["submitted"][x["raw"]["source_id"]]["status"] == "OPEN" and "tx" not in st.d["reviews"].get(x["raw"]["source_id"], {})]
+             if onchain[st.d["submitted"][x["raw"]["source_id"]]["case_id"]]["status"] == "OPEN"]
     log(f"reviewing {len(queue)} OPEN cases, 6 per transaction, on {lanes} lanes")
     singles = []
     ts = [threading.Thread(target=lane, args=(st, f"lane{i}", queue, singles)) for i in range(lanes)]

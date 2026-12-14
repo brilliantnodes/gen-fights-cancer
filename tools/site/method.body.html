@@ -1,0 +1,32 @@
+<h1>Method</h1>
+<p class="lede">Gen Fights Cancer works like the second reader in European breast screening, where two readers look independently and a third settles any disagreement. Here the second check is a GenLayer network that reads the first reader's own written findings, never the image, and never closes a case it is unsure about.</p>
+
+<h2>1. A case is codes only</h2>
+<p>Each case holds BI-RADS vocabulary codes and nothing else: finding type (mass or calcification), breast density, mass shape and margin, calcification type and distribution, the reader's final category and, where available, a cleared detection tool's score band. Free text, dates, names, ages and images are refused by the contract. The demo uses public CBIS-DDSM findings only.</p>
+
+<h2>2. Fixed rules run first, in code</h2>
+<p>Every node runs the same Python, so the result is identical everywhere. The rules come from the meaning of each descriptor in the ACR BI-RADS Atlas (5th edition) and were written before any outcome was looked at:</p>
+<table><tr><th>Rule</th><th>Finding</th><th>Effect</th></tr>
+<tr><td class="mono">R1 to R5</td><td>irregular shape, architectural distortion, spiculated, microlobulated or indistinct margin</td><td>a category below 4 is a possible under-call</td></tr>
+<tr><td class="mono">R6 to R8</td><td>fine linear branching, fine pleomorphic or amorphous calcifications</td><td>a category below 4 is a possible under-call</td></tr>
+<tr><td class="mono">R9, R10</td><td>linear or segmental distribution</td><td>a category below 4 is a possible under-call</td></tr>
+<tr><td class="mono">R11</td><td>a cleared detection tool scored the exam high</td><td>a category of 1 or 2 is a possible under-call</td></tr>
+<tr><td class="mono">B1</td><td>only typically benign findings (skin, vascular, coarse, rim, round, lucent-centred calcifications; lymph node)</td><td>a category of 4 or 5 is a possible over-call</td></tr></table>
+<p>A rule hit sends the case straight to a human. No Artificial Intelligence Agent can overrule it. Categories 0 (more imaging) and 6 (known cancer) are not checked.</p>
+
+<h2>3. Validators judge the rest on their own</h2>
+<p>Each validator's own Artificial Intelligence Agent receives the same short prompt with the BI-RADS meanings and the case codes, and answers with one of four outcomes: consistent, possible under-call, possible over-call or cannot judge. What counts is the next step: 1 and 2 mean routine screening, 3 means follow-up, 4 and 5 mean biopsy, so a 4 where an Agent would give 5 is consistent. GenLayer's <span class="mono">run_nondet_unsafe</span> equivalence check accepts the leader's answer only if each validator reaches the same outcome by itself, for every case in the transaction.</p>
+
+<h2>4. Every doubt goes to a human</h2>
+<p>Only full agreement on "consistent" closes a case. Any other agreed outcome sends it to another human reader. If validators split, the transaction is not accepted and the case stays open; after 60 minutes anyone can escalate it to a human. Disagreement can add a human read, never remove one. A registered arbiter then records the human category and, later, the biopsy result, so the record measures its own performance over time.</p>
+
+<h2>5. What changed during the build</h2>
+<table><tr><th>Version</th><th>Change</th><th>Why</th></tr>
+<tr><td class="mono">v0.1</td><td>rules, prompt, contract</td><td>first build</td></tr>
+<tr><td class="mono">v0.2</td><td>a possible under-call on a category that already leads to biopsy counts as consistent</td><td>pilot 1 on 24 development cases flagged 4-versus-5 differences that change nothing for the patient</td></tr>
+<tr><td class="mono">v0.3</td><td>up to 6 cases per review transaction, same prompt per case</td><td>Studio runs one transaction per contract at a time; a first held-out run on v0.2 was stopped after 10 reviews and restarted on a fresh contract</td></tr></table>
+
+<h2>Limits</h2>
+<p>This is a research record on historical public cases, not a medical device and not for clinical use. Validators run general Artificial Intelligence Agents, not cleared imaging tools. A cancer whose written findings look benign cannot be caught from the text. Using a tool like this on real patients would need regulatory clearance and a private network inside the hospital's own jurisdiction.</p>
+<!--script-->
+<script>GFC.load();</script>
