@@ -182,6 +182,19 @@ def send(role, addr, fn, fargs, value=0):
     return tx, result(wait(c, tx))
 
 
+def send_tx(role, addr, fn, fargs, value=0):
+    """v0.4 runner: the send alone. Returns the transaction hash; raises only if no transaction was taken."""
+    c, a = ACCTS[role]
+    fees = _backoff(lambda: _fees(c, a, addr, fn, fargs, value), "fee estimate")
+    return _backoff(lambda: c.write_contract(address=addr, function_name=fn, args=fargs, value=value, fees=fees), fn)
+
+
+def wait_result(role, tx, seconds=1800):
+    """Wait for a transaction already sent; never sends again."""
+    c, _a = ACCTS[role]
+    return result(wait(c, tx, seconds=seconds))
+
+
 def view(addr, fn, fargs):
     c, _a = next(iter(ACCTS.values()))
     for i in range(8):  # a view has no side effect, so a retry after a gateway error is safe
