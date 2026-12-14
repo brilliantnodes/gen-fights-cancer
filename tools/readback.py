@@ -52,13 +52,19 @@ def main(run_path):
     ben = [r for r in rows if r["result"] in ("BENIGN", "BENIGN_WITHOUT_CALLBACK")]
     rule_flag = lambda r: r["rules_outcome"] in ("UNDER_CALL", "OVER_CALL")
     net_flag = lambda r: r["outcome"] in FLAG
+    hi = [r for r in rows if r["category"] in ("4", "4A", "4B", "4C", "5")]
+    over = lambda f: {"flags": sum(map(f, hi)), "benign": sum(f(r) and r["result"] != "MALIGNANT" for r in hi),
+                      "cancer": sum(f(r) and r["result"] == "MALIGNANT" for r in hi)}
+    rule_over = lambda r: r["rules_outcome"] == "OVER_CALL"
+    net_over = lambda r: r["outcome"] == "OVER_CALL"
+    ben_low = lambda f: sum(f(r) and r["outcome"] != "OVER_CALL" and r["rules_outcome"] != "OVER_CALL" for r in ben)
     reviewed = [r for r in rows if r["decided_by"] in ("VALIDATORS", "TIMEOUT")]
     desc = lambda r: ", ".join(x.lower().replace("_", " ") for x in r["findings"])
     short = lambda r, f: {"id": r["case_id"], "cat": r["category"], "desc": desc(r), "rule": r["rules_outcome"] if r["outcome"] != "NOT_CHECKED" else "NOT_CHECKED",
                           "final": r["outcome"] or "PENDING"}
     bt = {"cases": len(rows), "cancers": sum(r["result"] == "MALIGNANT" for r in rows), "checked": len(checked), "low_cancers": len(low), "benign": len(ben),
-          "rules": {"caught": sum(map(rule_flag, low)), "benign_flagged": sum(map(rule_flag, ben))},
-          "network": {"caught": sum(map(net_flag, low)), "benign_flagged": sum(map(net_flag, ben)), "closed": sum(r["status"] == "CLOSED" and r["outcome"] == "CONSISTENT" for r in rows)},
+          "rules": {"caught": sum(map(rule_flag, low)), "benign_flagged": sum(map(rule_flag, ben)), "benign_false_alarm": ben_low(rule_flag), "over": over(rule_over)},
+          "network": {"caught": sum(map(net_flag, low)), "benign_flagged": sum(map(net_flag, ben)), "benign_false_alarm": ben_low(net_flag), "over": over(net_over), "closed": sum(r["status"] == "CLOSED" and r["outcome"] == "CONSISTENT" for r in rows)},
           "reviewed": len(reviewed), "agreed": sum(r["decided_by"] == "VALIDATORS" for r in reviewed), "split": sum(r["decided_by"] == "TIMEOUT" for r in reviewed),
           "outcomes": dict(Counter(r["outcome"] or "PENDING" for r in rows)), "deciders": dict(Counter(r["decided_by"] or "PENDING" for r in rows)),
           "contract_stats": stats, "low_rows": [short(r, 0) for r in low], "benign_rows": [short(r, 0) for r in ben if net_flag(r)],
@@ -71,7 +77,10 @@ def main(run_path):
           f"(data/heldout-manifest.json). {len(rows) - len(checked)} findings at category 0 or 6 are not checked.\n",
           "| Measure | Rules alone | Full network |\n| --- | --- | --- |",
           f"| Cancers filed at category 1 to 3 that were flagged | {bt['rules']['caught']} of {len(low)} | {bt['network']['caught']} of {len(low)} |",
-          f"| Benign findings flagged (false alarms) | {bt['rules']['benign_flagged']} of {len(ben)} | {bt['network']['benign_flagged']} of {len(ben)} |",
+          f"| Benign findings flagged as under-called or unclear (false alarms) | {bt['rules']['benign_false_alarm']} of {len(ben)} | {bt['network']['benign_false_alarm']} of {len(ben)} |",
+          f"| Category 4 or 5 reports flagged as too high (over-call) | {bt['rules']['over']['flags']} of {len(hi)} | {bt['network']['over']['flags']} of {len(hi)} |",
+          f"| ... of which biopsy was benign (biopsy possibly avoidable) | {bt['rules']['over']['benign']} | {bt['network']['over']['benign']} |",
+          f"| ... of which biopsy found cancer (wrong flag) | {bt['rules']['over']['cancer']} | {bt['network']['over']['cancer']} |",
           f"| Cases closed without a human | 0 | {bt['network']['closed']} of {len(checked)} |\n",
           f"Validator-decided cases: {bt['agreed']} by full agreement, {bt['split']} escalated after no agreement. Batches that did not reach agreement and were retried one case at a time: {bt['failed_batches']}.\n",
           "Outcomes: " + ", ".join(f"{k} {v}" for k, v in sorted(bt["outcomes"].items())) + ".\n",

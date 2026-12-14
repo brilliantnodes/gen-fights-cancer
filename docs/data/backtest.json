@@ -1,0 +1,500 @@
+{
+ "cases": 412,
+ "cancers": 164,
+ "checked": 387,
+ "low_cancers": 13,
+ "benign": 248,
+ "rules": {
+  "caught": 10,
+  "benign_flagged": 20,
+  "benign_false_alarm": 20,
+  "over": {
+   "flags": 0,
+   "benign": 0,
+   "cancer": 0
+  }
+ },
+ "network": {
+  "caught": 10,
+  "benign_flagged": 48,
+  "benign_false_alarm": 29,
+  "over": {
+   "flags": 30,
+   "benign": 19,
+   "cancer": 11
+  },
+  "closed": 316
+ },
+ "reviewed": 357,
+ "agreed": 357,
+ "split": 0,
+ "outcomes": {
+  "OVER_CALL": 30,
+  "CANNOT_JUDGE": 11,
+  "CONSISTENT": 316,
+  "NOT_CHECKED": 25,
+  "UNDER_CALL": 30
+ },
+ "deciders": {
+  "VALIDATORS": 357,
+  "RULE": 55
+ },
+ "contract_stats": {
+  "benign_flagged": 48,
+  "benign_with_result": 248,
+  "by_decider": {
+   "RULE": 55,
+   "VALIDATORS": 357
+  },
+  "by_outcome": {
+   "CANNOT_JUDGE": 11,
+   "CONSISTENT": 316,
+   "NOT_CHECKED": 25,
+   "OVER_CALL": 30,
+   "UNDER_CALL": 30
+  },
+  "by_status": {
+   "CLOSED": 341,
+   "NEEDS_HUMAN": 71
+  },
+  "cancers": 164,
+  "cancers_recorded_1_to_3": 13,
+  "cases": 412,
+  "caught": 10,
+  "version": "gen-fights-cancer v0.3 (rules v0.1, 14 Dec 2026)"
+ },
+ "low_rows": [
+  {
+   "id": "GFC-000059",
+   "cat": "3",
+   "desc": "pleomorphic, punctate, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000066",
+   "cat": "3",
+   "desc": "fine linear branching, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000081",
+   "cat": "2",
+   "desc": "irregular, ill defined",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000131",
+   "cat": "3",
+   "desc": "fine linear branching, linear",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000159",
+   "cat": "3",
+   "desc": "amorphous, segmental",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000201",
+   "cat": "3",
+   "desc": "punctate, clustered",
+   "rule": "NONE",
+   "final": "CONSISTENT"
+  },
+  {
+   "id": "GFC-000238",
+   "cat": "3",
+   "desc": "fine linear branching, linear",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000256",
+   "cat": "3",
+   "desc": "pleomorphic, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000264",
+   "cat": "3",
+   "desc": "lobulated, circumscribed, ill defined, obscured",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000276",
+   "cat": "3",
+   "desc": "irregular, ill defined, spiculated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000316",
+   "cat": "1",
+   "desc": "irregular, ill defined, obscured",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000346",
+   "cat": "3",
+   "desc": "punctate, clustered",
+   "rule": "NONE",
+   "final": "CONSISTENT"
+  },
+  {
+   "id": "GFC-000378",
+   "cat": "3",
+   "desc": "punctate, clustered",
+   "rule": "NONE",
+   "final": "CONSISTENT"
+  }
+ ],
+ "benign_rows": [
+  {
+   "id": "GFC-000002",
+   "cat": "2",
+   "desc": "punctate",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000031",
+   "cat": "4",
+   "desc": "lobulated, obscured",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000037",
+   "cat": "4",
+   "desc": "oval, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000069",
+   "cat": "4",
+   "desc": "round, obscured",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000074",
+   "cat": "3",
+   "desc": "irregular, spiculated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000076",
+   "cat": "4",
+   "desc": "oval, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000083",
+   "cat": "4",
+   "desc": "lobulated, obscured",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000089",
+   "cat": "4",
+   "desc": "lobulated, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000091",
+   "cat": "4",
+   "desc": "lobulated, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000096",
+   "cat": "2",
+   "desc": "punctate",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000100",
+   "cat": "2",
+   "desc": "amorphous, segmental",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000103",
+   "cat": "4",
+   "desc": "oval, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000118",
+   "cat": "3",
+   "desc": "oval, circumscribed, microlobulated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000119",
+   "cat": "2",
+   "desc": "coarse, pleomorphic, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000127",
+   "cat": "4",
+   "desc": "round, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000156",
+   "cat": "3",
+   "desc": "lobulated, ill defined",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000174",
+   "cat": "4",
+   "desc": "lobulated, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000175",
+   "cat": "3",
+   "desc": "oval, ill defined",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000180",
+   "cat": "4",
+   "desc": "oval, circumscribed, obscured",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000190",
+   "cat": "4",
+   "desc": "punctate, clustered",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000192",
+   "cat": "2",
+   "desc": "punctate, segmental",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000194",
+   "cat": "2",
+   "desc": "punctate",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000204",
+   "cat": "2",
+   "desc": "punctate",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000219",
+   "cat": "4",
+   "desc": "lobulated, circumscribed, obscured",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000220",
+   "cat": "3",
+   "desc": "asymmetric breast tissue",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000222",
+   "cat": "3",
+   "desc": "round, spiculated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000243",
+   "cat": "2",
+   "desc": "architectural distortion, spiculated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000248",
+   "cat": "4",
+   "desc": "lobulated, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000249",
+   "cat": "3",
+   "desc": "pleomorphic, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000257",
+   "cat": "3",
+   "desc": "oval, microlobulated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000262",
+   "cat": "4",
+   "desc": "oval, circumscribed, ill defined, obscured",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000267",
+   "cat": "3",
+   "desc": "architectural distortion",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000280",
+   "cat": "4",
+   "desc": "oval, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000299",
+   "cat": "3",
+   "desc": "pleomorphic, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000323",
+   "cat": "4",
+   "desc": "oval, circumscribed, ill defined, obscured",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000325",
+   "cat": "3",
+   "desc": "pleomorphic, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000338",
+   "cat": "2",
+   "desc": "architectural distortion",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000341",
+   "cat": "2",
+   "desc": "punctate",
+   "rule": "NONE",
+   "final": "CANNOT_JUDGE"
+  },
+  {
+   "id": "GFC-000354",
+   "cat": "3",
+   "desc": "irregular, spiculated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000356",
+   "cat": "4",
+   "desc": "lobulated, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000361",
+   "cat": "4",
+   "desc": "round, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000364",
+   "cat": "3",
+   "desc": "oval, microlobulated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000375",
+   "cat": "3",
+   "desc": "amorphous, clustered",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000389",
+   "cat": "4",
+   "desc": "oval, obscured",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000396",
+   "cat": "4",
+   "desc": "lobulated, circumscribed",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000397",
+   "cat": "3",
+   "desc": "architectural distortion, irregular, spiculated",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  },
+  {
+   "id": "GFC-000405",
+   "cat": "4",
+   "desc": "lobulated, obscured",
+   "rule": "NONE",
+   "final": "OVER_CALL"
+  },
+  {
+   "id": "GFC-000411",
+   "cat": "2",
+   "desc": "linear",
+   "rule": "UNDER_CALL",
+   "final": "UNDER_CALL"
+  }
+ ],
+ "failed_batches": 16,
+ "run_started": "2026-12-14 12:05:00",
+ "run_finished": "2026-12-14 14:22:50"
+}

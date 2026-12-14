@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gen Fights Cancer: does the category fit the findings?</title><meta name="description" content="Gen Fights Cancer: a GenLayer Intelligent Contract that checks whether a breast screening category fits the reader's own findings and sends every doubt to a human. Research record on public cases; not for clinical use.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html">Gen <b>Fights</b> Cancer</a><nav><a href="index.html" aria-current="page">Cases</a><a href="results.html">Back-test</a><a href="method.html">Method</a><a href="data.html">Data</a></nav></div></header>
+<div class="notice"><div class="wrap"><b>Research record. Not medical advice, not a medical device, not for clinical use.</b> Every case here is a public, historical, de-identified finding from the CBIS-DDSM dataset. Talk to a doctor about any screening result.</div></div>
+<main><div class="wrap">
+<h1>Does the screening category fit the reader's own findings?</h1>
+<p class="lede">A mammogram report ends in one BI-RADS category, and that category decides what happens next: routine screening, a follow-up scan or a biopsy. Gen Fights Cancer checks, on GenLayer, whether the category fits the findings the reader wrote down. Fixed rules run first; then each validator's own Artificial Intelligence Agent judges the case on its own. Only full agreement closes a case. Every doubt goes to another human reader.</p>
+<div class="stats" id="stats"></div>
+<div class="search"><input id="q" placeholder="Case number (GFC-000123) or CBIS-DDSM id" aria-label="Case number"><button id="go">Look up</button></div>
+<p class="hint">Try <a href="#" data-q="first-under">a report whose category contradicts its findings</a>, <a href="#" data-q="first-consistent">a consistent read</a> or <a href="#" data-q="first-miss">a cancer the written report could not reveal</a>.</p>
+<div id="out" class="cards"></div>
+<h2>Cases sent to a human</h2>
+<p class="hint" id="human-hint"></p>
+<div id="human" class="cards"></div>
+</div></main><footer><div class="wrap"><b>Built by Brilliant Nodes on GenLayer.</b> Research record, not for clinical use. Code MIT. Case data: CBIS-DDSM, The Cancer Imaging Archive (CC BY 3.0). No money, no token, no trading.
+<a href="https://github.com/brilliantnodes/gen-fights-cancer">Source</a>
+<div class="record" id="record-line">The record: one GenLayer contract (address in data/contract.json).</div></div></footer>
+<script src="assets/site.js"></script>
+
+<script>
+GFC.load().then(() => {
+  const b = GFC.bt;
+  if (b) document.getElementById("stats").innerHTML = [
+    [`${b.network.caught} of ${b.low_cancers}`, "cancers filed at category 1 to 3 that were flagged for a second read"],
+    [`${b.network.benign_false_alarm} of ${b.benign}`, "benign findings flagged as under-called or unclear (false alarms)"],
+    [`${b.checked - b.network.closed} of ${b.checked}`, "checked cases sent to a second human reader"],
+    [`${b.agreed} of ${b.reviewed}`, "validator reviews that reached full agreement"],
+    [`${b.cases}`, "held-out public cases in the record"]].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
+  const show = (r) => { document.getElementById("out").innerHTML = r ? GFC.card(r) : `<div class="card">No case with that number in the record.</div>`; };
+  const find = (q) => GFC.byId.get(q.trim().toUpperCase());
+  document.getElementById("go").onclick = () => show(find(document.getElementById("q").value));
+  document.getElementById("q").onkeydown = (e) => { if (e.key === "Enter") show(find(e.target.value)); };
+  const pick = {"first-under": GFC.rows.find((r) => r.outcome === "UNDER_CALL" && r.result === "MALIGNANT"),
+    "first-consistent": GFC.rows.find((r) => r.outcome === "CONSISTENT" && r.decided_by === "VALIDATORS"),
+    "first-miss": GFC.rows.find((r) => r.outcome === "CONSISTENT" && r.result === "MALIGNANT" && ["1", "2", "3"].includes(r.category))};
+  document.querySelectorAll("[data-q]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const r = pick[a.dataset.q]; if (r) { document.getElementById("q").value = r.case_id; show(r); } });
+  const h = GFC.rows.filter((r) => r.status === "NEEDS_HUMAN" || r.status === "ARBITRATED");
+  document.getElementById("human-hint").textContent = `${h.length} of ${GFC.rows.length} cases. Each shows why it was sent and, for this public demo, the published biopsy result.`;
+  document.getElementById("human").innerHTML = h.map(GFC.card).join("");
+});
+</script>
+</body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gen Fights Cancer: held-out back-test</title><meta name="description" content="Gen Fights Cancer: a GenLayer Intelligent Contract that checks whether a breast screening category fits the reader's own findings and sends every doubt to a human. Research record on public cases; not for clinical use.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html">Gen <b>Fights</b> Cancer</a><nav><a href="index.html">Cases</a><a href="results.html" aria-current="page">Back-test</a><a href="method.html">Method</a><a href="data.html">Data</a></nav></div></header>
+<div class="notice"><div class="wrap"><b>Research record. Not medical advice, not a medical device, not for clinical use.</b> Every case here is a public, historical, de-identified finding from the CBIS-DDSM dataset. Talk to a doctor about any screening result.</div></div>
+<main><div class="wrap">
+<h1>Held-out back-test</h1>
+<p class="lede">The test set was fixed before any validator saw a case: the official CBIS-DDSM test split, 412 findings from 1990s screening mammograms, each with a published biopsy result. Every case went through the live contract on GenLayer Studio. The question is how many cancers that the original reader filed at category 1 to 3 would have been sent for a second read, and how many benign findings would have been sent too.</p>
+<div id="bt"></div>
+<h2>What this does and does not show</h2>
+<div class="caveat">
+<p><b>It catches reports whose category contradicts their own findings.</b> When the reader describes, for example, a spiculated margin and still files category 3, the fixed rules flag it at once.</p>
+<p><b>It cannot catch a cancer the written findings do not reveal.</b> Some cancers were described as a smooth oval mass or a small cluster of punctate calcifications. From the text, category 3 was the right call, and every validator agreed. Only the image could have shown more.</p>
+<p><b>Validators found no extra cancers, and their over-call flags are not reliable.</b> Every cancer flagged was already flagged by the fixed rules. Validators did flag 19 biopsies of benign findings as possibly avoidable, but 11 of their 30 over-call flags were on cancers. Because a flag only adds a human read, no case was downgraded; but these flags should not be trusted on their own.</p>
+<p><b>What validators add is triage.</b> They closed most cases that the rules left open with full agreement, so a second reader would see 71 of 387 cases instead of all of them. Three cancers filed at category 3 were closed this way; the rules could not catch them either.</p>
+<p><b>This is old, film-era, abnormal-only data.</b> CBIS-DDSM holds findings that were worked up, not whole screening rounds, so the rates here are not screening rates. Results are a proof of method, not a performance claim, and nothing here was used on a patient.</p>
+</div>
+</div></main><footer><div class="wrap"><b>Built by Brilliant Nodes on GenLayer.</b> Research record, not for clinical use. Code MIT. Case data: CBIS-DDSM, The Cancer Imaging Archive (CC BY 3.0). No money, no token, no trading.
+<a href="https://github.com/brilliantnodes/gen-fights-cancer">Source</a>
+<div class="record" id="record-line">The record: one GenLayer contract (address in data/contract.json).</div></div></footer>
+<script src="assets/site.js"></script>
+
+<script>
+GFC.load().then(() => {
+  const b = GFC.bt; if (!b) { document.getElementById("bt").innerHTML = "<p>Results are being written.</p>"; return; }
+  const row = (r) => `<tr><td class="mono">${GFC.esc(r.id)}</td><td>${GFC.esc(r.cat)}</td><td>${GFC.esc(r.desc)}</td><td>${GFC.esc(GFC.short[r.rule] || r.rule)}</td><td><span class="badge o-${GFC.esc(r.final)}">${GFC.esc(GFC.short[r.final] || r.final)}</span></td></tr>`;
+  document.getElementById("bt").innerHTML = `
+  <table><tr><th>Measure</th><th>Fixed rules alone</th><th>Full network (rules, then validators)</th></tr>
+  <tr><td>Cancers filed at category 1 to 3 that were flagged</td><td>${b.rules.caught} of ${b.low_cancers}</td><td>${b.network.caught} of ${b.low_cancers}</td></tr>
+  <tr><td>Benign findings flagged as under-called or unclear (false alarms)</td><td>${b.rules.benign_false_alarm} of ${b.benign}</td><td>${b.network.benign_false_alarm} of ${b.benign}</td></tr>
+  <tr><td>Category 4 or 5 reports flagged as possibly too high</td><td>${b.rules.over.flags}</td><td>${b.network.over.flags}</td></tr>
+  <tr><td>&nbsp;&nbsp;of which the biopsy was benign</td><td>${b.rules.over.benign}</td><td>${b.network.over.benign}</td></tr>
+  <tr><td>&nbsp;&nbsp;of which the biopsy found cancer (wrong flag)</td><td>${b.rules.over.cancer}</td><td>${b.network.over.cancer}</td></tr>
+  <tr><td>Cases closed without a human</td><td>0 (rules never close a case)</td><td>${b.network.closed} of ${b.checked}</td></tr></table>
+  <p class="hint">Validator reviews: ${b.agreed} of ${b.reviewed} cases reached full agreement; ${b.split} did not and were escalated to a human. Contract ${GFC.esc(GFC.contract.version)}.</p>
+  <h2>Every cancer filed at category 1 to 3</h2>
+  <table><tr><th>Case</th><th>Category</th><th>Findings</th><th>Rules</th><th>Final</th></tr>${b.low_rows.map(row).join("")}</table>
+  <h2>Every benign finding sent to a human</h2>
+  <table><tr><th>Case</th><th>Category</th><th>Findings</th><th>Rules</th><th>Final</th></tr>${b.benign_rows.map(row).join("")}</table>`;
+});
+</script>
+</body></html>

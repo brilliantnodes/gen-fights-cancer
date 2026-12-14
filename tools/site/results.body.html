@@ -5,6 +5,8 @@
 <div class="caveat">
 <p><b>It catches reports whose category contradicts their own findings.</b> When the reader describes, for example, a spiculated margin and still files category 3, the fixed rules flag it at once.</p>
 <p><b>It cannot catch a cancer the written findings do not reveal.</b> Some cancers were described as a smooth oval mass or a small cluster of punctate calcifications. From the text, category 3 was the right call, and every validator agreed. Only the image could have shown more.</p>
+<p><b>Validators found no extra cancers, and their over-call flags are not reliable.</b> Every cancer flagged was already flagged by the fixed rules. Validators did flag 19 biopsies of benign findings as possibly avoidable, but 11 of their 30 over-call flags were on cancers. Because a flag only adds a human read, no case was downgraded; but these flags should not be trusted on their own.</p>
+<p><b>What validators add is triage.</b> They closed most cases that the rules left open with full agreement, so a second reader would see 71 of 387 cases instead of all of them. Three cancers filed at category 3 were closed this way; the rules could not catch them either.</p>
 <p><b>This is old, film-era, abnormal-only data.</b> CBIS-DDSM holds findings that were worked up, not whole screening rounds, so the rates here are not screening rates. Results are a proof of method, not a performance claim, and nothing here was used on a patient.</p>
 </div>
 <!--script-->
@@ -15,7 +17,10 @@ GFC.load().then(() => {
   document.getElementById("bt").innerHTML = `
   <table><tr><th>Measure</th><th>Fixed rules alone</th><th>Full network (rules, then validators)</th></tr>
   <tr><td>Cancers filed at category 1 to 3 that were flagged</td><td>${b.rules.caught} of ${b.low_cancers}</td><td>${b.network.caught} of ${b.low_cancers}</td></tr>
-  <tr><td>Benign findings flagged (false alarms)</td><td>${b.rules.benign_flagged} of ${b.benign}</td><td>${b.network.benign_flagged} of ${b.benign}</td></tr>
+  <tr><td>Benign findings flagged as under-called or unclear (false alarms)</td><td>${b.rules.benign_false_alarm} of ${b.benign}</td><td>${b.network.benign_false_alarm} of ${b.benign}</td></tr>
+  <tr><td>Category 4 or 5 reports flagged as possibly too high</td><td>${b.rules.over.flags}</td><td>${b.network.over.flags}</td></tr>
+  <tr><td>&nbsp;&nbsp;of which the biopsy was benign</td><td>${b.rules.over.benign}</td><td>${b.network.over.benign}</td></tr>
+  <tr><td>&nbsp;&nbsp;of which the biopsy found cancer (wrong flag)</td><td>${b.rules.over.cancer}</td><td>${b.network.over.cancer}</td></tr>
   <tr><td>Cases closed without a human</td><td>0 (rules never close a case)</td><td>${b.network.closed} of ${b.checked}</td></tr></table>
   <p class="hint">Validator reviews: ${b.agreed} of ${b.reviewed} cases reached full agreement; ${b.split} did not and were escalated to a human. Contract ${GFC.esc(GFC.contract.version)}.</p>
   <h2>Every cancer filed at category 1 to 3</h2>
