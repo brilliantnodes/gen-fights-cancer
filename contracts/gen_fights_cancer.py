@@ -25,7 +25,7 @@ import hashlib
 import json
 import re
 
-VERSION = "gen-fights-cancer v0.1 (rules v0.1, 14 Dec 2026)"
+VERSION = "gen-fights-cancer v0.2 (rules v0.1, 14 Dec 2026)"
 OUTCOMES = ("CONSISTENT", "UNDER_CALL", "OVER_CALL", "CANNOT_JUDGE")
 STATUSES = ("OPEN", "CLOSED", "NEEDS_HUMAN", "ARBITRATED")
 CATEGORIES = ("0", "1", "2", "3", "4", "4A", "4B", "4C", "5", "6")
@@ -182,7 +182,8 @@ Decide only whether the reader's final BI-RADS category is consistent with the f
 - Category 4 (suspicious, more than 2% and less than 95%): e.g. irregular shape; microlobulated, indistinct or spiculated margin; architectural distortion; amorphous, coarse heterogeneous, fine pleomorphic or fine linear branching calcifications; linear or segmental distribution.
 - Category 5 (95% or more): findings highly suggestive of cancer, e.g. an irregular spiculated mass, or fine linear branching calcifications in a linear or segmental distribution.
 - Obscured margins and lobulated shapes are not decisive on their own.
-Answer UNDER_CALL if the findings call for a higher category than the reader gave, OVER_CALL if they clearly call for a lower one (a category 4 or 5 on findings that are all typically benign), CONSISTENT if the category is within what the findings support, CANNOT_JUDGE if the findings are missing or contradict each other.
+What matters is the next step: categories 1 and 2 mean routine screening, 3 means short-term follow-up, 4 and 5 mean biopsy. A 4 where you would give 5 is CONSISTENT, because the next step is the same.
+Answer UNDER_CALL if the findings call for a category with a more urgent next step than the reader gave, OVER_CALL if they clearly call for a lower one (a category 4 or 5 on findings that are all typically benign), CONSISTENT if the category is within what the findings support, CANNOT_JUDGE if the findings are missing or contradict each other.
 Reply with JSON only, exactly this shape:
 {"outcome": "CONSISTENT|UNDER_CALL|OVER_CALL|CANNOT_JUDGE", "expected_min": "2|3|4|5", "expected_max": "2|3|4|5", "reasons": ["SHAPE", "MARGIN", "CALC_MORPHOLOGY", "CALC_DISTRIBUTION", "DISTORTION", "ASYMMETRY", "LYMPH_NODE", "DENSITY", "TOOL_SCORE", "MISSING_DESCRIPTORS", "CONTRADICTORY_DESCRIPTORS"]}
 Use only the listed reason codes, at most three.
@@ -209,6 +210,22 @@ def parse_answer(raw) -> dict:
     rs = a.get("reasons", [])
     rs = [str(x).upper() for x in rs if str(x).upper() in REASONS][:3] if isinstance(rs, list) else []
     return {"outcome": a["outcome"], "expected_min": lo, "expected_max": hi, "reasons": sorted(set(rs)), "code": ""}
+
+
+def action(cat) -> str:
+    r = rank(str(cat))
+    return {None: "RECALL", 1: "ROUTINE", 2: "ROUTINE", 3: "FOLLOW_UP", 4: "BIOPSY", 5: "BIOPSY", 6: "TREATMENT"}[r]
+
+
+def same_action(j: dict, category: str) -> dict:
+    """v0.2 (pilot, 14 Dec): an UNDER_CALL on a category that already leads to biopsy changes nothing for the patient,
+    so code turns it into CONSISTENT (code A_SAME). The same for an OVER_CALL whose expected range keeps the same next step."""
+    j = dict(j)
+    if j["outcome"] == "UNDER_CALL" and action(category) == "BIOPSY":
+        j.update({"outcome": "CONSISTENT", "code": "A_SAME"})
+    elif j["outcome"] == "OVER_CALL" and j.get("expected_max") and action(j["expected_max"]) == action(category):
+        j.update({"outcome": "CONSISTENT", "code": "A_SAME"})
+    return j
 
 
 def judgement_ok(j) -> bool:
@@ -242,7 +259,7 @@ def consensus(c: dict) -> dict:
 
     def judge() -> dict:
         try:
-            return parse_answer(gl.nondet.exec_prompt(prompt, response_format="json"))
+            return same_action(parse_answer(gl.nondet.exec_prompt(prompt, response_format="json")), c["category"])
         except Exception:
             return {"outcome": "CANNOT_JUDGE", "expected_min": "", "expected_max": "", "reasons": [], "code": "M_ERROR"}
 
@@ -427,6 +444,33 @@ class GenFightsCancer(gl.Contract):
         self._put(case)
         self._log(case_id, "OUTCOME", now, {"result": res})
         return {"case_id": case_id, "result": res}
+
+    @gl.public.write
+    def record_outcomes(self, items_json: str) -> int:
+        """[[case_id, result], ...], 1 to MAX_BATCH items; every item is checked before any is written."""
+        self._arbiter()
+        try:
+            items = json.loads(items_json)
+        except Exception:
+            raise gl.vm.UserError("items_json must be a JSON list")
+        if not isinstance(items, list) or not 1 <= len(items) <= MAX_BATCH:
+            raise gl.vm.UserError(f"send 1 to {MAX_BATCH} items")
+        cases = []
+        for it in items:
+            if not isinstance(it, list) or len(it) != 2:
+                raise gl.vm.UserError("each item is [case_id, result]")
+            case, res = self._get(str(it[0])), str(it[1]).upper()
+            if res not in RESULTS:
+                raise gl.vm.UserError("result is one of " + ", ".join(RESULTS))
+            if case["status"] == "OPEN" or case["result"] or any(c["case_id"] == case["case_id"] for c, _ in cases):
+                raise gl.vm.UserError("each case must be decided, listed once and have no result yet: " + case["case_id"])
+            cases.append((case, res))
+        now = self._now()
+        for case, res in cases:
+            case.update({"result": res, "result_at": now})
+            self._put(case)
+            self._log(case["case_id"], "OUTCOME", now, {"result": res})
+        return len(cases)
 
     # ---------------------------------------------------------------- views
     @gl.public.view

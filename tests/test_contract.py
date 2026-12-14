@@ -170,7 +170,7 @@ def test_review_consistent_closes(env):
 @pytest.mark.parametrize("outcome", ["UNDER_CALL", "OVER_CALL", "CANNOT_JUDGE"])
 def test_review_flags_go_to_human(env, outcome):
     r = env.c.submit_case(case())
-    say(env, answer(outcome))
+    say(env, answer(outcome, "2", "2") if outcome == "OVER_CALL" else answer(outcome, "4", "4"))
     assert env.c.review_case(r["case_id"])["status"] == "NEEDS_HUMAN"
 
 
@@ -281,3 +281,41 @@ def test_submit_cases_batch(env):
     assert env.c.find_case("TEST", "T0009") == ""
     with pytest.raises(Exception, match="1 to 25"):
         env.c.submit_cases(json.dumps([json.loads(case(i)) for i in range(10, 36)]))
+
+
+def test_under_call_on_biopsy_category_is_same_action(env):
+    r = env.c.submit_case(case(category="4", mass_shape=["OVAL"], mass_margins=["OBSCURED"]))
+    say(env, answer("UNDER_CALL", "5", "5"))
+    out = env.c.review_case(r["case_id"])
+    assert (out["judgement"]["outcome"], out["judgement"]["code"], out["status"]) == ("CONSISTENT", "A_SAME", "CLOSED")
+
+
+def test_under_call_on_follow_up_category_stands(env):
+    r = env.c.submit_case(case(category="3"))
+    say(env, answer("UNDER_CALL", "4", "4"))
+    assert env.c.review_case(r["case_id"])["status"] == "NEEDS_HUMAN"
+
+
+def test_over_call_same_action_is_consistent():
+    j = C.same_action({"outcome": "OVER_CALL", "expected_min": "4", "expected_max": "4", "reasons": [], "code": ""}, "5")
+    assert j["outcome"] == "CONSISTENT"
+    j = C.same_action({"outcome": "OVER_CALL", "expected_min": "2", "expected_max": "2", "reasons": [], "code": ""}, "4")
+    assert j["outcome"] == "OVER_CALL"
+
+
+def test_validator_leader_under_call_on_4_mine_consistent_accepts(env):
+    r = env.c.submit_case(case(category="4B", mass_shape=["OVAL"], mass_margins=["OBSCURED"]))
+    say(env, answer("UNDER_CALL", "5", "5"))
+    env.c.review_case(r["case_id"])
+    say(env, answer("CONSISTENT", "4", "4"))
+    assert env.vm.run_validator() is True
+
+
+def test_record_outcomes_batch(env):
+    ids = [env.c.submit_case(case(i, category="2", mass_margins=["SPICULATED"]))["case_id"] for i in (1, 2)]
+    assert env.c.record_outcomes(json.dumps([[ids[0], "MALIGNANT"], [ids[1], "BENIGN"]])) == 2
+    with pytest.raises(Exception, match="no result yet"):
+        env.c.record_outcomes(json.dumps([[ids[0], "BENIGN"]]))
+    with env.vm.prank(addr("d")):
+        with pytest.raises(Exception, match="registered arbiter"):
+            env.c.record_outcomes(json.dumps([[ids[0], "BENIGN"]]))

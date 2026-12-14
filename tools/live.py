@@ -23,6 +23,7 @@ C = core()
 RUNS = Path("/mnt/project-files/gfc/runs")
 CODE = CONTRACT.read_text()
 LOCK = threading.Lock()
+ST = None
 
 
 class State:
@@ -41,6 +42,14 @@ class State:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(self.d, indent=1))
             tmp.replace(self.path)
+
+
+def pick_low(split):
+    """pilot 2: every OPEN development cancer recorded at 1 to 3, plus 16 OPEN benign findings at 2 or 3."""
+    xs = pick(split)
+    m = [x for x in xs if x["open"] and x["pathology"] == "MALIGNANT" and x["case"]["category"] in ("1", "2", "3")]
+    b = [x for x in xs if x["open"] and x["pathology"] != "MALIGNANT" and x["case"]["category"] in ("2", "3")][:16]
+    return m + b
 
 
 def pick(split, n_each=None):
@@ -114,29 +123,53 @@ def review_all(st, sel, lanes):
         t.join()
 
 
-def escalate_and_results(st, sel):
+def retry_send(role, fn, args):
+    for attempt in range(5):
+        try:
+            return S.send(role, ST.d["contract"], fn, args)
+        except Exception as e:
+            log(f"{fn}: send failed ({attempt + 1}/5) {str(e)[:120]}")
+            time.sleep(20 * (attempt + 1))
+    raise RuntimeError(f"{fn} failed 5 times")
+
+
+def escalate_and_results(st, sel, only_decided=False):
     for x in sel:
         sid = x["raw"]["source_id"]
         cid = st.d["submitted"][sid]["case_id"]
+        if only_decided or sid in st.d["escalations"] or sid in st.d["results"]:
+            continue
         c = S.view(st.d["contract"], "get_case", [cid])
-        if c["status"] == "OPEN" and sid not in st.d["escalations"]:
-            tx, r = S.send("owner", st.d["contract"], "escalate_stale", [cid])
+        if c["status"] == "OPEN":
+            tx, r = retry_send("owner", "escalate_stale", [cid])
             st.d["escalations"][sid] = {"case_id": cid, "tx": tx, "execution": r["execution"]}
             st.save()
             log(f"escalate {cid}: {r['execution']}")
-        if sid not in st.d["results"]:
-            tx, r = S.send("owner", st.d["contract"], "record_outcome", [cid, x["pathology"]])
-            st.d["results"][sid] = {"case_id": cid, "tx": tx, "execution": r["execution"], "result": x["pathology"]}
+    todo = []
+    for x in sel:
+        sid = x["raw"]["source_id"]
+        if sid in st.d["results"]:
+            continue
+        if only_decided and st.d["submitted"][sid]["status"] == "OPEN" and st.d["reviews"].get(sid, {}).get("status") not in ("CLOSED", "NEEDS_HUMAN"):
+            continue
+        todo.append((sid, st.d["submitted"][sid]["case_id"], x["pathology"]))
+    for i in range(0, len(todo), 25):
+        chunk = todo[i:i + 25]
+        tx, r = retry_send("owner", "record_outcomes", [json.dumps([[cid, p] for _, cid, p in chunk])])
+        log(f"results {i + len(chunk)}/{len(todo)}: {r['execution']}")
+        if r["execution"] == "SUCCESS":
+            for sid, cid, p in chunk:
+                st.d["results"][sid] = {"case_id": cid, "tx": tx, "result": p}
             st.save()
-            log(f"result {cid} {x['pathology']}: {r['execution']}")
 
 
 def main():
+    global ST
     mode, resume = sys.argv[1], "--resume" in sys.argv
-    tag = {"pilot": "pilot-dev-24", "record": "record-heldout-412"}[mode]
-    lanes = 3 if mode == "pilot" else 6
-    st = State(tag, resume)
-    sel = pick("dev", 12) if mode == "pilot" else pick("heldout")
+    tag = {"pilot": "pilot-dev-24", "pilot2": "pilot2-dev-low", "record": "record-heldout-412"}[mode]
+    lanes = 6 if mode == "record" else 3
+    st = ST = State(tag, resume)
+    sel = {"pilot": lambda: pick("dev", 12), "pilot2": lambda: pick_low("dev"), "record": lambda: pick("heldout")}[mode]()
     roles = ["owner"] + [f"lane{i}" for i in range(lanes)]
     if resume and st.d["contract"]:
         for r in roles:
@@ -150,19 +183,10 @@ def main():
     submit_all(st, sel)
     review_all(st, sel, lanes)
     if mode == "record":
-        wait_until = max(v["submitted_at"] for v in [S.view(st.d["contract"], "get_case", [st.d["submitted"][sel[0]["raw"]["source_id"]]["case_id"]])]) * 60 + 3660
+        last = max(st.d["submitted"][x["raw"]["source_id"]]["case_id"] for x in sel)
+        wait_until = int(S.view(st.d["contract"], "get_case", [last])["submitted_at"]) * 60 + 3660
         S.until(wait_until)
-    escalate = mode == "record"
-    if escalate:
-        escalate_and_results(st, sel)
-    else:
-        for x in sel:  # pilot: results only for decided cases
-            sid = x["raw"]["source_id"]
-            if st.d["reviews"].get(sid, {}).get("status") in ("CLOSED", "NEEDS_HUMAN") and sid not in st.d["results"]:
-                cid = st.d["submitted"][sid]["case_id"]
-                tx, r = S.send("owner", st.d["contract"], "record_outcome", [cid, x["pathology"]])
-                st.d["results"][sid] = {"case_id": cid, "tx": tx, "execution": r["execution"], "result": x["pathology"]}
-                st.save()
+    escalate_and_results(st, sel, only_decided=mode != "record")
     st.d["stats"] = S.view(st.d["contract"], "get_stats", [])
     st.d["finished"] = S.utc()
     st.save()
