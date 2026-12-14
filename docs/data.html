@@ -4,18 +4,18 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">Gen <b>Fights</b> Cancer</a><nav><a href="index.html">Cases</a><a href="results.html">Back-test</a><a href="method.html">Method</a><a href="data.html" aria-current="page">Data</a></nav></div></header>
 <div class="notice"><div class="wrap"><b>Research record. Not medical advice, not a medical device, not for clinical use.</b> Every case here is a public, historical, de-identified finding from the CBIS-DDSM dataset. Talk to a doctor about any screening result.</div></div>
-<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit of the v0.3 run found that 3 review transactions where validators split (18 cases) were retried until they were accepted, instead of being sent to a human as the method says. It also found that the false-alarm figure first shown here was redefined after the run; the figure set before the run is 48 of 248 benign findings flagged. The figures below are being corrected, and the held-out set is being re-run on a fixed contract (v0.4). Both runs will be published.</div></div>
+<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit found flaws in the first held-out run (v0.3): split reviews were retried, a false-alarm figure was redefined after the run, and validator acceptance was described as unanimous when GenLayer accepts on a majority. v0.3 is shown corrected; v0.4 fixes the contract and was pre-registered. <a href="results.html">Both runs</a>.</div></div>
 <main><div class="wrap">
 <h1>Data</h1>
-<p class="lede">Everything on this site is read back from one GenLayer contract and can be checked there.</p>
+<p class="lede">Everything on this site is read back from the record contracts (one per run) and can be checked there.</p>
 <ul>
-<li><a href="data/cases.json">cases.json</a>: every case as the contract holds it (codes, rule hits, outcome, validator judgement, biopsy result, transactions).</li>
-<li><a href="data/backtest.json">backtest.json</a>: the numbers on the back-test page.</li>
-<li><a href="data/contract.json">contract.json</a>: contract address, network, version and code hash.</li>
+<li>Run v0.4: <a href="data/v04/cases.json">cases.json</a>, <a href="data/v04/backtest.json">backtest.json</a>, <a href="data/v04/contract.json">contract.json</a>, <a href="https://github.com/brilliantnodes/gen-fights-cancer/blob/main/eval/PREREGISTRATION-v0.4.md">pre-registration</a>.</li>
+<li>Run v0.3: <a href="data/v03/cases.json">cases.json</a>, <a href="data/v03/backtest.json">backtest.json</a>, <a href="data/v03/contract.json">contract.json</a>.</li>
+<li>Each cases.json holds every case as the contract holds it: codes, rule hits, outcome, validator judgement, votes, published pathology label and transactions.</li>
 <li><a href="https://github.com/brilliantnodes/gen-fights-cancer/tree/main/data">CBIS-DDSM case files</a> with checksums and the frozen held-out list.</li>
 </ul>
 <h2>Source and licence</h2>
-<p>Case data: Sawyer-Lee R, Gimenez F, Hoogi A, Rubin D. Curated Breast Imaging Subset of DDSM (CBIS-DDSM). The Cancer Imaging Archive, 2016. <a href="https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY">doi:10.7937/K9/TCIA.2016.7O02S9CY</a>. Licence CC BY 3.0. Only the descriptor codes, the assessment and the biopsy result are used; no image is used or stored.</p>
+<p>Case data: Sawyer-Lee R, Gimenez F, Hoogi A, Rubin D. Curated Breast Imaging Subset of DDSM (CBIS-DDSM). The Cancer Imaging Archive, 2016. <a href="https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY">doi:10.7937/K9/TCIA.2016.7O02S9CY</a>. Licence CC BY 3.0. Only the descriptor codes, the assessment and the published pathology label are used; no image is used or stored.</p>
 <p>Code: MIT, <a href="https://github.com/brilliantnodes/gen-fights-cancer">github.com/brilliantnodes/gen-fights-cancer</a>.</p>
 </div></main><footer><div class="wrap"><b>Built by Brilliant Nodes on GenLayer.</b> Research record, not for clinical use. Code MIT. Case data: CBIS-DDSM, The Cancer Imaging Archive (CC BY 3.0). No money, no token, no trading.
 <a href="https://github.com/brilliantnodes/gen-fights-cancer">Source</a>

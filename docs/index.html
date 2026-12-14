@@ -4,11 +4,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">Gen <b>Fights</b> Cancer</a><nav><a href="index.html" aria-current="page">Cases</a><a href="results.html">Back-test</a><a href="method.html">Method</a><a href="data.html">Data</a></nav></div></header>
 <div class="notice"><div class="wrap"><b>Research record. Not medical advice, not a medical device, not for clinical use.</b> Every case here is a public, historical, de-identified finding from the CBIS-DDSM dataset. Talk to a doctor about any screening result.</div></div>
-<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit of the v0.3 run found that 3 review transactions where validators split (18 cases) were retried until they were accepted, instead of being sent to a human as the method says. It also found that the false-alarm figure first shown here was redefined after the run; the figure set before the run is 48 of 248 benign findings flagged. The figures below are being corrected, and the held-out set is being re-run on a fixed contract (v0.4). Both runs will be published.</div></div>
+<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit found flaws in the first held-out run (v0.3): split reviews were retried, a false-alarm figure was redefined after the run, and validator acceptance was described as unanimous when GenLayer accepts on a majority. v0.3 is shown corrected; v0.4 fixes the contract and was pre-registered. <a href="results.html">Both runs</a>.</div></div>
 <main><div class="wrap">
 <h1>Does the screening category fit the reader's own findings?</h1>
-<p class="lede">A mammogram report ends in one BI-RADS category, and that category decides what happens next: routine screening, a follow-up scan or a biopsy. Gen Fights Cancer checks, on GenLayer, whether the category fits the findings the reader wrote down. Fixed rules run first; then each validator's own Artificial Intelligence Agent judges the case on its own. Only full agreement closes a case. Every doubt goes to another human reader.</p>
+<p class="lede">A mammogram report ends in one BI-RADS category, and that category decides what happens next: routine screening, a follow-up scan or a biopsy. Gen Fights Cancer checks, on GenLayer, whether the category fits the findings the reader wrote down. Fixed rules run first. Then each validator's own Artificial Intelligence Agent, without seeing the reader's category, gives the range of categories the findings support, and code compares. A case closes only when a majority of validators reach "consistent". Every other result goes to another human reader.</p>
 <div class="stats" id="stats"></div>
+<p class="hint" id="stats-hint"></p>
 <div class="search"><input id="q" placeholder="Case number (GFC-000123) or CBIS-DDSM id" aria-label="Case number"><button id="go">Look up</button></div>
 <p class="hint">Try <a href="#" data-q="first-under">a report whose category contradicts its findings</a>, <a href="#" data-q="first-consistent">a consistent read</a> or <a href="#" data-q="first-miss">a cancer the written report could not reveal</a>.</p>
 <div id="out" class="cards"></div>
@@ -22,23 +23,24 @@
 
 <script>
 GFC.load().then(() => {
-  const b = GFC.bt;
-  if (b) document.getElementById("stats").innerHTML = [
-    [`${b.network.caught} of ${b.low_cancers}`, "cancers filed at category 1 to 3 that were flagged for a second read"],
-    [`${b.network.benign_flagged} of ${b.benign}`, "benign findings flagged (false alarms, as defined before the run)"],
-    [`${b.checked - b.network.closed} of ${b.checked}`, "checked cases sent to a second human reader"],
-    [`${b.agreed} of ${b.reviewed}`, "validator reviews accepted (by majority; 18 of these were retries, see notice)"],
-    [`${b.cases}`, "held-out public cases in the record"]].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
-  const show = (r) => { document.getElementById("out").innerHTML = r ? GFC.card(r) : `<div class="card">No case with that number in the record.</div>`; };
+  const b = GFC.bt, n = b.network, F = ["UNDER_CALL", "OVER_CALL", "CANNOT_JUDGE", "NO_CONSENSUS"];
+  document.getElementById("stats").innerHTML = [
+    [`${n.caught} of ${b.low_cancers}`, "cancers filed at category 1 to 3 that were sent for a second read"],
+    [`${n.benign_flagged} of ${b.benign}`, "benign findings sent for a second read (false alarms)"],
+    [`${n.closed} of ${b.checked}`, "checked cases closed without a human"],
+    [`${b.cases}`, "held-out public cases in this run"]].map(([x, t]) => `<div class="stat"><b>${x}</b><span>${t}</span></div>`).join("");
+  document.getElementById("stats-hint").innerHTML = `Run ${GFC.run === "v04" ? "v0.4 (after an independent audit; pre-registered, not blind)" : "v0.3 (corrected after an independent audit)"}. The fixed rules alone flag ${b.rules.caught} of ${b.low_cancers} of those cancers: the validators add no catches. <a href="results.html">Both runs and what they show</a>.`;
+  const show = (r) => { document.getElementById("out").innerHTML = r ? GFC.card(r) : `<div class="card">No case with that number in this run.</div>`; };
   const find = (q) => GFC.byId.get(q.trim().toUpperCase());
   document.getElementById("go").onclick = () => show(find(document.getElementById("q").value));
   document.getElementById("q").onkeydown = (e) => { if (e.key === "Enter") show(find(e.target.value)); };
-  const pick = {"first-under": GFC.rows.find((r) => r.outcome === "UNDER_CALL" && r.result === "MALIGNANT"),
-    "first-consistent": GFC.rows.find((r) => r.outcome === "CONSISTENT" && r.decided_by === "VALIDATORS"),
-    "first-miss": GFC.rows.find((r) => r.outcome === "CONSISTENT" && r.result === "MALIGNANT" && ["1", "2", "3"].includes(r.category))};
+  const fin = (r) => r.final || r.outcome;
+  const pick = {"first-under": GFC.rows.find((r) => fin(r) === "UNDER_CALL" && r.result === "MALIGNANT"),
+    "first-consistent": GFC.rows.find((r) => fin(r) === "CONSISTENT" && r.decided_by === "VALIDATORS"),
+    "first-miss": GFC.rows.find((r) => fin(r) === "CONSISTENT" && r.result === "MALIGNANT" && ["1", "2", "3"].includes(r.category))};
   document.querySelectorAll("[data-q]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const r = pick[a.dataset.q]; if (r) { document.getElementById("q").value = r.case_id; show(r); } });
-  const h = GFC.rows.filter((r) => r.status === "NEEDS_HUMAN" || r.status === "ARBITRATED");
-  document.getElementById("human-hint").textContent = `${h.length} of ${GFC.rows.length} cases. Each shows why it was sent and, for this public demo, the published biopsy result.`;
+  const h = GFC.rows.filter((r) => F.includes(fin(r)));
+  document.getElementById("human-hint").textContent = `${h.length} of ${GFC.rows.length} cases. Each shows why it was sent and, for this public demo, the published pathology label.`;
   document.getElementById("human").innerHTML = h.map(GFC.card).join("");
 });
 </script>

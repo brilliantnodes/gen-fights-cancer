@@ -4,5 +4,8 @@
  "version": "gen-fights-cancer v0.3 (rules v0.1, 14 Dec 2026)",
  "code_sha256": "4dc3b5ceebec03c56be8d2ebdcea8ec57fca00230f861bad5a6247fa882c3b52",
  "deploy_tx": "0xd4d56c1e41fbe52e89247d93a7f6825a68908f2e96f0d75f84b9bb5c15fcee46",
- "explorer": "https://explorer-studio.genlayer.com/address/0x36826D004e4B7949670f935CaDfE921a02C34a84"
+ "explorer": "https://explorer-studio.genlayer.com/address/0x36826D004e4B7949670f935CaDfE921a02C34a84",
+ "run": "v03",
+ "started": "2026-12-14 12:05:00",
+ "finished": "2026-12-14 14:22:50"
 }

@@ -4,18 +4,29 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">Gen <b>Fights</b> Cancer</a><nav><a href="index.html">Cases</a><a href="results.html" aria-current="page">Back-test</a><a href="method.html">Method</a><a href="data.html">Data</a></nav></div></header>
 <div class="notice"><div class="wrap"><b>Research record. Not medical advice, not a medical device, not for clinical use.</b> Every case here is a public, historical, de-identified finding from the CBIS-DDSM dataset. Talk to a doctor about any screening result.</div></div>
-<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit of the v0.3 run found that 3 review transactions where validators split (18 cases) were retried until they were accepted, instead of being sent to a human as the method says. It also found that the false-alarm figure first shown here was redefined after the run; the figure set before the run is 48 of 248 benign findings flagged. The figures below are being corrected, and the held-out set is being re-run on a fixed contract (v0.4). Both runs will be published.</div></div>
+<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit found flaws in the first held-out run (v0.3): split reviews were retried, a false-alarm figure was redefined after the run, and validator acceptance was described as unanimous when GenLayer accepts on a majority. v0.3 is shown corrected; v0.4 fixes the contract and was pre-registered. <a href="results.html">Both runs</a>.</div></div>
 <main><div class="wrap">
 <h1>Held-out back-test</h1>
-<p class="lede">The test set was fixed before any validator saw a case: the official CBIS-DDSM test split, 412 findings from 1990s screening mammograms, each with a published biopsy result. Every case went through the live contract on GenLayer Studio. The question is how many cancers that the original reader filed at category 1 to 3 would have been sent for a second read, and how many benign findings would have been sent too.</p>
-<div id="bt"></div>
+<p class="lede">The test set is the official CBIS-DDSM test split: 412 findings from 1990s screening mammograms, each with a published pathology label. It was fixed before any validator saw a case. Every case went through a live contract on GenLayer Studio. The questions: how many cancers that the original reader filed at category 1 to 3 are sent for a second read, how many benign findings are sent too, and how many cases close without a human.</p>
+<div class="caveat">
+<p><b>Two runs, one audit.</b> An independent audit of the first run (v0.3) found three problems.</p>
+<ul>
+<li>18 cases from 3 review transactions that validators did not accept were retried until accepted, instead of going to a human.</li>
+<li>A false-alarm figure was redefined after the results were in.</li>
+<li>Validator acceptance had been described as "full agreement"; GenLayer accepts on a majority.</li>
+</ul>
+<p>v0.3 is shown corrected. v0.4 fixes the contract and was pre-registered before it ran. It is not a blind test, because it was written after v0.3's results were seen.</p>
+</div>
+<h2>Run v0.4 (after the audit)</h2>
+<div id="v04"><p>Running now. Results appear here when the run is read back from the chain.</p></div>
+<h2>Run v0.3 (before the audit, corrected)</h2>
+<div id="v03"></div>
 <h2>What this does and does not show</h2>
 <div class="caveat">
 <p><b>It catches reports whose category contradicts their own findings.</b> When the reader describes, for example, a spiculated margin and still files category 3, the fixed rules flag it at once.</p>
-<p><b>It cannot catch a cancer the written findings do not reveal.</b> Three cancers in this set were described as a small cluster of punctate calcifications and filed at category 3. From the text, category 3 fits, and the validators agreed. Only the image could have shown more. (CBIS-DDSM describes each finding once per view; v0.3 used the first view only, and for one of these three the other view lists amorphous calcifications, which the rules would have flagged. v0.4 merges views.)</p>
-<p><b>Validators found no extra cancers.</b> Every cancer flagged was already flagged by the fixed rules. The validators added 41 human reads the rules did not ask for: 30 "possibly too high" flags on category 4 or 5 reports and 11 "cannot judge". 11 of the 30 "too high" flags were on cancers, so that flag is not reliable. A flag only adds a human read, so no case was downgraded.</p>
-<p><b>Compared with a rules-only policy, the validators closed fewer cases, not more.</b> A policy that closes every case without a rule hit would close 357 of 387 checked cases and flag the same 10 cancers. The full network closed 316. Measured against double-reading every case, the network would send 71 of 387 to a second reader; but that saving comes from the rules, not from the validators.</p>
-<p><b>This is old, film-era, abnormal-only data.</b> CBIS-DDSM holds findings that were worked up, not whole screening rounds, so the rates here are not screening rates. Results are a proof of method, not a performance claim, and nothing here was used on a patient.</p>
+<p><b>The validators caught no cancer the rules missed.</b> In both runs, every cancer flagged at category 1 to 3 was already flagged by the fixed rules. What the validators add is a second, independent reading of the cases the rules let through. That reading also sends extra benign cases to a human.</p>
+<p><b>It cannot catch a cancer the written findings do not reveal.</b> Some cancers were described as a small group of punctate calcifications and filed at category 3. From the text alone, category 3 fits. Only the image could have shown more.</p>
+<p><b>This is old, film-era, abnormal-only data.</b> CBIS-DDSM holds findings that were worked up, not whole screening rounds, so the rates here are not screening rates. 61 benign findings are "benign without callback" and were never biopsied. This is a proof of method, not a performance claim, and nothing here was used on a patient.</p>
 </div>
 </div></main><footer><div class="wrap"><b>Built by Brilliant Nodes on GenLayer.</b> Research record, not for clinical use. Code MIT. Case data: CBIS-DDSM, The Cancer Imaging Archive (CC BY 3.0). No money, no token, no trading.
 <a href="https://github.com/brilliantnodes/gen-fights-cancer">Source</a>
@@ -23,23 +34,32 @@
 <script src="assets/site.js"></script>
 
 <script>
-GFC.load().then(() => {
-  const b = GFC.bt; if (!b) { document.getElementById("bt").innerHTML = "<p>Results are being written.</p>"; return; }
-  const row = (r) => `<tr><td class="mono">${GFC.esc(r.id)}</td><td>${GFC.esc(r.cat)}</td><td>${GFC.esc(r.desc)}</td><td>${GFC.esc(GFC.short[r.rule] || r.rule)}</td><td><span class="badge o-${GFC.esc(r.final)}">${GFC.esc(GFC.short[r.final] || r.final)}</span></td></tr>`;
-  document.getElementById("bt").innerHTML = `
-  <table><tr><th>Measure</th><th>Fixed rules alone</th><th>Full network (rules, then validators)</th></tr>
-  <tr><td>Cancers filed at category 1 to 3 that were flagged</td><td>${b.rules.caught} of ${b.low_cancers}</td><td>${b.network.caught} of ${b.low_cancers}</td></tr>
-  <tr><td>Benign findings flagged (false alarms, as defined before the run)</td><td>${b.rules.benign_flagged} of ${b.benign}</td><td>${b.network.benign_flagged} of ${b.benign}</td></tr>
-  <tr><td>&nbsp;&nbsp;of which flagged as under-called or unclear</td><td>${b.rules.benign_false_alarm} of ${b.benign}</td><td>${b.network.benign_false_alarm} of ${b.benign}</td></tr>
-  <tr><td>Category 4 or 5 reports flagged as possibly too high</td><td>${b.rules.over.flags}</td><td>${b.network.over.flags}</td></tr>
-  <tr><td>&nbsp;&nbsp;of which the pathology was benign</td><td>${b.rules.over.benign}</td><td>${b.network.over.benign}</td></tr>
-  <tr><td>&nbsp;&nbsp;of which the biopsy found cancer (wrong flag)</td><td>${b.rules.over.cancer}</td><td>${b.network.over.cancer}</td></tr>
-  <tr><td>Cases closed without a human</td><td>0 (rules never close a case)</td><td>${b.network.closed} of ${b.checked}</td></tr></table>
-  <p class="hint">Validator reviews: ${b.agreed} of ${b.reviewed} cases were accepted by a validator majority. 18 of them were first in a transaction the validators did not accept and were then retried; under the stated method they should have gone to a human. Contract ${GFC.esc(GFC.contract.version)}.</p>
-  <h2>Every cancer filed at category 1 to 3</h2>
-  <table><tr><th>Case</th><th>Category</th><th>Findings</th><th>Rules</th><th>Final</th></tr>${b.low_rows.map(row).join("")}</table>
-  <h2>Every benign finding sent to a human</h2>
-  <table><tr><th>Case</th><th>Category</th><th>Findings</th><th>Rules</th><th>Final</th></tr>${b.benign_rows.map(row).join("")}</table>`;
+const row = (r) => `<tr><td class="mono">${GFC.esc(r.id)}</td><td>${GFC.esc(r.cat)}</td><td>${GFC.esc(r.desc)}</td><td>${GFC.esc(GFC.short[r.rule] || r.rule)}</td><td><span class="badge o-${GFC.esc(r.final)}">${GFC.esc(GFC.short[r.final] || r.final)}</span>${r.retried ? " (retried)" : ""}</td><td>${GFC.esc((r.result || "").replace("BENIGN_WITHOUT_CALLBACK", "benign, no callback").toLowerCase())}</td></tr>`;
+const head = "<tr><th>Case</th><th>Category</th><th>Findings</th><th>Rules</th><th>Final</th><th>Pathology</th></tr>";
+function render(d) {
+  const b = d.bt, R = b.rules, N = b.network, A = b.network_as_recorded, v03 = d.run === "v03";
+  const tr = (label, k, of) => `<tr><td>${label}</td><td>${R[k]}${of !== undefined ? " of " + of : ""}</td><td>${N[k]}${of !== undefined ? " of " + of : ""}</td>${v03 ? `<td>${A[k]}${of !== undefined ? " of " + of : ""}</td>` : ""}</tr>`;
+  const votes = Object.entries(b.votes || {}).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} with ${GFC.esc(k)}`).join("; ");
+  return `<p class="hint">Contract <a class="mono" href="${d.contract.explorer}">${GFC.esc(d.contract.address)}</a>, ${GFC.esc(d.contract.version)}, run ${GFC.esc(d.contract.started)} to ${GFC.esc(d.contract.finished)} UTC. ${v03 ? "" : '<a href="https://github.com/brilliantnodes/gen-fights-cancer/blob/main/eval/PREREGISTRATION-v0.4.md">Pre-registration</a>.'}</p>
+  <table><tr><th>Measure</th><th>Rules-only policy</th><th>Full network (rules, then validators)</th>${v03 ? "<th>v0.3 as recorded on chain (retries counted)</th>" : ""}</tr>
+  ${tr("Cancers filed at category 1 to 3 sent for a second read", "caught", b.low_cancers)}
+  ${tr("Benign findings sent for a second read (false alarms)", "benign_flagged", b.benign)}
+  ${tr("&nbsp;&nbsp;benign after biopsy", "benign_biopsied_flagged", b.benign_biopsied)}
+  ${tr("&nbsp;&nbsp;benign without callback (not biopsied)", "benign_nocallback_flagged", b.benign_nocallback)}
+  ${tr("Checked cases closed without a human", "closed", b.checked)}
+  ${tr("Category 4 or 5 reports flagged as too high", "over_flags", b.hi)}
+  ${tr("&nbsp;&nbsp;of which were cancers", "over_on_cancer")}
+  ${tr("Cannot judge", "cannot_judge")}
+  ${tr("No consensus (sent to a human)", "no_consensus")}</table>
+  <p class="hint">The rules-only policy closes every checked case that no rule flags. ${b.reviewed} cases were decided by validators. Review transactions not accepted: ${b.not_accepted_txs} (${b.not_accepted_cases} cases)${v03 ? `, all retried in v0.3 and counted here as no consensus` : `; never retried, escalated to a human: ${b.escalated} cases`}. ${votes ? "Validator votes per accepted review transaction: " + votes + "." : ""}</p>
+  <h3>Every cancer filed at category 1 to 3</h3><table>${head}${b.low_rows.map(row).join("")}</table>
+  <h3>Every benign finding sent to a human</h3><table>${head}${b.benign_rows.map(row).join("")}</table>
+  ${v03 && b.retried_rows.length ? `<h3>Cases retried after a review transaction was not accepted</h3><table>${head}${b.retried_rows.map(row).join("")}</table>` : ""}`;
+}
+GFC.load().then(async () => {
+  for (const run of ["v04", "v03"]) {
+    try { const d = await GFC.get(run); document.getElementById(run).innerHTML = render(d); } catch (e) { /* v0.4 still running */ }
+  }
 });
 </script>
 </body></html>

@@ -1,30 +1,39 @@
 <h1>Method</h1>
-<p class="lede">Gen Fights Cancer works like the second reader in European breast screening, where two readers look independently and a third settles any disagreement. Here the second check is a GenLayer network that reads the first reader's own written findings, never the image, and never closes a case it is unsure about.</p>
+<p class="lede">Gen Fights Cancer adds an independent second check to the first reader's own written findings. It never looks at the image. Fixed rules run first; then a GenLayer network of validators reads the findings blind to the reader's category; code compares. Anything other than a majority on "consistent" goes to another human reader. This page describes v0.4, the version after an independent audit.</p>
 
 <h2>1. A case is codes only</h2>
-<p>Each case holds BI-RADS vocabulary codes and nothing else: finding type (mass or calcification), breast density, mass shape and margin, calcification type and distribution, the reader's final category and, where available, a cleared detection tool's score band. Free text, dates, names, ages and images are refused by the contract. The demo uses public CBIS-DDSM findings only.</p>
+<p>Each case holds BI-RADS vocabulary codes and nothing else: finding type (mass or calcification), breast density, mass shape and margin, calcification type and distribution, the reader's final category and, where available, a cleared detection tool's score band. Free text, dates and images are refused by the contract. The source id is a short code (here the public CBIS-DDSM finding id). CBIS-DDSM describes each finding once per view; v0.4 merges the views: union of descriptors, the highest category, malignant if any view says so.</p>
 
 <h2>2. Fixed rules run first, in code</h2>
-<p>Every node runs the same Python, so the result is identical everywhere. The rules come from the meaning of each descriptor in the ACR BI-RADS Atlas (5th edition) and were written before any outcome was looked at:</p>
+<p>Every node runs the same Python, so the result is identical everywhere. The rules come from the meaning of each descriptor in the ACR BI-RADS Atlas (5th edition):</p>
 <table><tr><th>Rule</th><th>Finding</th><th>Effect</th></tr>
 <tr><td class="mono">R1 to R5</td><td>irregular shape, architectural distortion, spiculated, microlobulated or indistinct margin</td><td>a category below 4 is a possible under-call</td></tr>
-<tr><td class="mono">R6 to R8</td><td>fine linear branching, fine pleomorphic or amorphous calcifications</td><td>a category below 4 is a possible under-call</td></tr>
-<tr><td class="mono">R9, R10</td><td>linear or segmental distribution</td><td>a category below 4 is a possible under-call</td></tr>
-<tr><td class="mono">R11</td><td>a cleared detection tool scored the exam high</td><td>a category of 1 or 2 is a possible under-call</td></tr>
-<tr><td class="mono">B1</td><td>only typically benign findings (skin, vascular, coarse, rim, round, lucent-centred calcifications; lymph node)</td><td>a category of 4 or 5 is a possible over-call</td></tr></table>
+<tr><td class="mono">R6, R7</td><td>fine linear branching or fine pleomorphic calcifications</td><td>a category below 4 is a possible under-call</td></tr>
+<tr><td class="mono">R8</td><td>amorphous calcifications, unless only in a diffuse distribution</td><td>a category below 4 is a possible under-call</td></tr>
+<tr><td class="mono">R9, R10</td><td>linear or segmental distribution, unless every listed form is benign (vascular, rod-like, suture and the like)</td><td>a category below 4 is a possible under-call</td></tr>
+<tr><td class="mono">R11</td><td>a cleared detection tool scored the exam high</td><td>a category of 1 to 3 is a possible under-call</td></tr>
+<tr><td class="mono">B1</td><td>only typically benign findings (skin, vascular, rod-like, round, rim, dystrophic, milk of calcium, suture calcifications; lymph node)</td><td>a category of 4 or 5 is a possible over-call</td></tr></table>
 <p>A rule hit sends the case straight to a human. No Artificial Intelligence Agent can overrule it. Categories 0 (more imaging) and 6 (known cancer) are not checked.</p>
 
-<h2>3. Validators judge the rest on their own</h2>
-<p>Each validator's own Artificial Intelligence Agent receives the same short prompt with the BI-RADS meanings and the case codes, and answers with one of four outcomes: consistent, possible under-call, possible over-call or cannot judge. What counts is the next step: 1 and 2 mean routine screening, 3 means follow-up, 4 and 5 mean biopsy, so a 4 where an Agent would give 5 is consistent. GenLayer's <span class="mono">run_nondet_unsafe</span> equivalence check accepts the leader's answer only if each validator reaches the same outcome by itself, for every case in the transaction.</p>
+<h2>3. Validators read the findings blind</h2>
+<p>Each validator's own Artificial Intelligence Agent receives the same short prompt: the BI-RADS meanings, the finding in 5th-edition words, and nothing about the reader's decision. It answers with the lowest and highest category a careful radiologist could reasonably assign from the written findings alone, or says it cannot judge. Code then compares the reader's category with that range, by next step (1 and 2 routine screening, 3 follow-up, 4 and 5 biopsy):</p>
+<ul>
+<li>a category with a less urgent next step than the range is a possible <b>under-call</b>;</li>
+<li>a biopsy category on findings whose range stops at 2 is a possible <b>over-call</b>;</li>
+<li>a biopsy category on findings whose range stops at 3 is <b>consistent</b>: category 3 also requires a completed work-up and a finding that is not palpable, new or growing, which codes cannot show;</li>
+<li>everything else is <b>consistent</b>.</li>
+</ul>
+<p>Each validator computes its own outcome and votes for the leader's only if the outcomes match. GenLayer accepts a transaction on a majority of votes. The votes of every accepted transaction are published with the case.</p>
 
-<h2>4. Every doubt goes to a human</h2>
-<p>Only full agreement on "consistent" closes a case. Any other agreed outcome sends it to another human reader. If validators split, the transaction is not accepted and the case stays open; after 60 minutes anyone can escalate it to a human. Disagreement can add a human read, never remove one. A registered arbiter then records the human category and, later, the biopsy result, so the record measures its own performance over time.</p>
+<h2>4. Every doubt goes to a human, and there is one attempt</h2>
+<p>Only an accepted "consistent" closes a case. Any other accepted outcome sends it to another human reader. A case can be reviewed only within 20 minutes of submission. If the validators do not accept a review, the case stays open, cannot be reviewed again once the window closes, and anyone can then escalate it to a human. The back-test runner sends each review once and never repeats one that reached the chain. Only registered operators can submit and review cases. A registered arbiter can record the human category; a pathology result recorded first blocks arbitration, so an arbiter never sees it.</p>
 
 <h2>5. What changed during the build</h2>
 <table><tr><th>Version</th><th>Change</th><th>Why</th></tr>
 <tr><td class="mono">v0.1</td><td>rules, prompt, contract</td><td>first build</td></tr>
 <tr><td class="mono">v0.2</td><td>a possible under-call on a category that already leads to biopsy counts as consistent</td><td>pilot 1 on 24 development cases flagged 4-versus-5 differences that change nothing for the patient</td></tr>
-<tr><td class="mono">v0.3</td><td>up to 6 cases per review transaction, same prompt per case</td><td>Studio runs one transaction per contract at a time; a first held-out run on v0.2 was stopped after 10 reviews and restarted on a fresh contract</td></tr></table>
+<tr><td class="mono">v0.3</td><td>up to 6 cases per review transaction, same prompt per case</td><td>Studio runs one transaction per contract at a time; a first held-out run on v0.2 was stopped after 13 reviews and restarted on a fresh contract</td></tr>
+<tr><td class="mono">v0.4</td><td>review window and no retries; operators; blind validators with the outcome computed in code; over-call only when the range stops at 2; no arbitration after a result; corrected R8, R9, R10, R11 and benign list; merged views; 5th-edition words in the prompt, no density</td><td>an independent audit of the v0.3 held-out run (14 Dec 2026). v0.4 was written after v0.3's results were seen, so its run is not a blind test</td></tr></table>
 
 <h2>Limits</h2>
 <p>This is a research record on historical public cases, not a medical device and not for clinical use. Validators run general Artificial Intelligence Agents, not cleared imaging tools. A cancer whose written findings look benign cannot be caught from the text. Using a tool like this on real patients would need regulatory clearance and a private network inside the hospital's own jurisdiction.</p>
