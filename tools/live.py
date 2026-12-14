@@ -82,40 +82,55 @@ def submit_all(st, sel):
         st.save()
 
 
-def lane(st, role, queue):
+def record_review(st, sid, cid, tx, r, j, res, secs):
+    st.d["reviews"][sid] = {"case_id": cid, "tx": tx, "tx_status": r["status"], "execution": r["execution"],
+                            "outcome": j.get("outcome", ""), "status": res.get("status", ""), "judgement": j, "seconds": secs,
+                            "batch": len(st.d["reviews"])}
+
+
+def lane(st, role, queue, singles):
+    """Takes up to 6 cases per transaction; a batch that does not reach agreement is retried one case at a time."""
     while True:
         with LOCK:
-            if not queue:
+            if queue:
+                batch, single = [queue.pop(0) for _ in range(min(6, len(queue)))], False
+            elif singles:
+                batch, single = [singles.pop(0)], True
+            else:
                 return
-            sid = queue.pop(0)
-        cid = st.d["submitted"][sid]["case_id"]
-        t0 = time.time()
-        tx = r = None
+        cids = [st.d["submitted"][sid]["case_id"] for sid in batch]
+        t0, tx, r = time.time(), None, None
         for attempt in range(5):  # safe to retry: a second review of a decided case is refused by the contract
             try:
-                tx, r = S.send(role, st.d["contract"], "review_case", [cid])
+                tx, r = S.send(role, st.d["contract"], "review_cases", [",".join(cids)])
                 break
             except Exception as e:
-                log(f"{role} {cid}: send failed ({attempt + 1}/5) {str(e)[:120]}")
+                log(f"{role} {cids[0]}+{len(cids) - 1}: send failed ({attempt + 1}/5) {str(e)[:120]}")
                 time.sleep(20 * (attempt + 1))
-        if r is None:
-            st.d["reviews"][sid] = {"case_id": cid, "error": "send failed 5 times"}
+        secs = round(time.time() - t0)
+        res = r["result"] if r and isinstance(r["result"], list) else None
+        if res and r["execution"] == "SUCCESS":
+            for sid, cid, o in zip(batch, cids, res):
+                record_review(st, sid, cid, tx, r, o.get("judgement") or {}, o, secs)
             st.save()
+            log(f"{role} {','.join(cids)}: {r['status']} " + " ".join(o["judgement"]["outcome"] for o in res) + f" ({secs} s)")
             continue
-        res = r["result"] if isinstance(r["result"], dict) else {}
-        j = res.get("judgement") or {}
-        st.d["reviews"][sid] = {"case_id": cid, "tx": tx, "tx_status": r["status"], "execution": r["execution"],
-                                "outcome": j.get("outcome", ""), "status": res.get("status", ""), "judgement": j,
-                                "seconds": round(time.time() - t0), "raw": "" if j else str(r["result"])[:300]}
+        log(f"{role} {','.join(cids)}: no agreement ({r['status'] if r else 'send failed'} {r['execution'] if r else ''}) ({secs} s)")
+        st.d.setdefault("failed_batches", []).append({"case_ids": cids, "tx": tx, "status": r["status"] if r else "SEND_FAILED", "single": single})
+        if single:
+            st.d["reviews"][batch[0]] = {"case_id": cids[0], "tx": tx, "tx_status": r["status"] if r else "SEND_FAILED", "status": "OPEN", "outcome": ""}
+        else:
+            with LOCK:
+                singles.extend(batch)
         st.save()
-        log(f"{role} {cid}: {r['status']} {r['execution']} {j.get('outcome', '')} ({round(time.time() - t0)} s)")
 
 
 def review_all(st, sel, lanes):
     queue = [x["raw"]["source_id"] for x in sel
              if st.d["submitted"][x["raw"]["source_id"]]["status"] == "OPEN" and "tx" not in st.d["reviews"].get(x["raw"]["source_id"], {})]
-    log(f"reviewing {len(queue)} OPEN cases on {lanes} lanes")
-    ts = [threading.Thread(target=lane, args=(st, f"lane{i}", queue)) for i in range(lanes)]
+    log(f"reviewing {len(queue)} OPEN cases, 6 per transaction, on {lanes} lanes")
+    singles = []
+    ts = [threading.Thread(target=lane, args=(st, f"lane{i}", queue, singles)) for i in range(lanes)]
     for t in ts:
         t.start()
         time.sleep(3)
@@ -166,8 +181,8 @@ def escalate_and_results(st, sel, only_decided=False):
 def main():
     global ST
     mode, resume = sys.argv[1], "--resume" in sys.argv
-    tag = {"pilot": "pilot-dev-24", "pilot2": "pilot2-dev-low", "record": "record-heldout-412"}[mode]
-    lanes = 6 if mode == "record" else 3
+    tag = {"pilot": "pilot-dev-24", "pilot2": "pilot2-dev-low", "record": "record-heldout-412-v03"}[mode]
+    lanes = 2
     st = ST = State(tag, resume)
     sel = {"pilot": lambda: pick("dev", 12), "pilot2": lambda: pick_low("dev"), "record": lambda: pick("heldout")}[mode]()
     roles = ["owner"] + [f"lane{i}" for i in range(lanes)]

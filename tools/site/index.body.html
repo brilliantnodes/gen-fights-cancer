@@ -1,0 +1,31 @@
+<h1>Does the screening category fit the reader's own findings?</h1>
+<p class="lede">A mammogram report ends in one BI-RADS category, and that category decides what happens next: routine screening, a follow-up scan or a biopsy. Gen Fights Cancer checks, on GenLayer, whether the category fits the findings the reader wrote down. Fixed rules run first; then each validator's own Artificial Intelligence Agent judges the case on its own. Only full agreement closes a case. Every doubt goes to another human reader.</p>
+<div class="stats" id="stats"></div>
+<div class="search"><input id="q" placeholder="Case number (GFC-000123) or CBIS-DDSM id" aria-label="Case number"><button id="go">Look up</button></div>
+<p class="hint">Try <a href="#" data-q="first-under">a report whose category contradicts its findings</a>, <a href="#" data-q="first-consistent">a consistent read</a> or <a href="#" data-q="first-miss">a cancer the written report could not reveal</a>.</p>
+<div id="out" class="cards"></div>
+<h2>Cases sent to a human</h2>
+<p class="hint" id="human-hint"></p>
+<div id="human" class="cards"></div>
+<!--script-->
+<script>
+GFC.load().then(() => {
+  const b = GFC.bt;
+  if (b) document.getElementById("stats").innerHTML = [
+    [`${b.network.caught} of ${b.low_cancers}`, "cancers filed at category 1 to 3 that were flagged for a second read"],
+    [`${b.network.benign_flagged} of ${b.benign}`, "benign findings flagged (false alarms)"],
+    [`${b.agreed} of ${b.reviewed}`, "validator reviews that reached full agreement"],
+    [`${b.cases}`, "held-out public cases in the record"]].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
+  const show = (r) => { document.getElementById("out").innerHTML = r ? GFC.card(r) : `<div class="card">No case with that number in the record.</div>`; };
+  const find = (q) => GFC.byId.get(q.trim().toUpperCase());
+  document.getElementById("go").onclick = () => show(find(document.getElementById("q").value));
+  document.getElementById("q").onkeydown = (e) => { if (e.key === "Enter") show(find(e.target.value)); };
+  const pick = {"first-under": GFC.rows.find((r) => r.outcome === "UNDER_CALL" && r.result === "MALIGNANT"),
+    "first-consistent": GFC.rows.find((r) => r.outcome === "CONSISTENT" && r.decided_by === "VALIDATORS"),
+    "first-miss": GFC.rows.find((r) => r.outcome === "CONSISTENT" && r.result === "MALIGNANT" && ["1", "2", "3"].includes(r.category))};
+  document.querySelectorAll("[data-q]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const r = pick[a.dataset.q]; if (r) { document.getElementById("q").value = r.case_id; show(r); } });
+  const h = GFC.rows.filter((r) => r.status === "NEEDS_HUMAN" || r.status === "ARBITRATED");
+  document.getElementById("human-hint").textContent = `${h.length} of ${GFC.rows.length} cases. Each shows why it was sent and, for this public demo, the published biopsy result.`;
+  document.getElementById("human").innerHTML = h.map(GFC.card).join("");
+});
+</script>

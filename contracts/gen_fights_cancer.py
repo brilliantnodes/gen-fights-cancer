@@ -25,7 +25,7 @@ import hashlib
 import json
 import re
 
-VERSION = "gen-fights-cancer v0.2 (rules v0.1, 14 Dec 2026)"
+VERSION = "gen-fights-cancer v0.3 (rules v0.1, 14 Dec 2026)"
 OUTCOMES = ("CONSISTENT", "UNDER_CALL", "OVER_CALL", "CANNOT_JUDGE")
 STATUSES = ("OPEN", "CLOSED", "NEEDS_HUMAN", "ARBITRATED")
 CATEGORIES = ("0", "1", "2", "3", "4", "4A", "4B", "4C", "5", "6")
@@ -49,6 +49,7 @@ SOURCE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,24}$")
 STALE_MINUTES = 60
 MAX_CASES = 5000
 MAX_BATCH = 25
+MAX_REVIEW = 6     # v0.3: cases per review transaction (Studio runs one transaction per contract at a time)
 
 # Fixed rules, written a priori from the meaning of each BI-RADS Atlas (5th ed.) descriptor.
 SUSPICIOUS = {
@@ -254,28 +255,30 @@ def tx_minute(dt) -> int:
 # ==== gfc_core: end ====
 
 
-def consensus(c: dict) -> dict:
-    prompt = build_prompt(c)
+def consensus(cs: list) -> list:
+    """v0.3: one transaction judges 1 to MAX_REVIEW cases, one model call per case with the same prompt as v0.2.
+    A validator accepts only if it reaches the same outcome on every case; otherwise all of them stay OPEN."""
+    prompts = [(build_prompt(c), c["category"]) for c in cs]
 
-    def judge() -> dict:
+    def judge(p, cat) -> dict:
         try:
-            return same_action(parse_answer(gl.nondet.exec_prompt(prompt, response_format="json")), c["category"])
+            return same_action(parse_answer(gl.nondet.exec_prompt(p, response_format="json")), cat)
         except Exception:
             return {"outcome": "CANNOT_JUDGE", "expected_min": "", "expected_max": "", "reasons": [], "code": "M_ERROR"}
 
-    def leader_fn() -> dict:
-        return judge()
+    def leader_fn() -> list:
+        return [judge(p, cat) for p, cat in prompts]
 
     def validator_fn(leader_result) -> bool:
         if not isinstance(leader_result, gl.vm.Return):
             return False
         lead = leader_result.calldata
-        if not judgement_ok(lead):
+        if not isinstance(lead, list) or len(lead) != len(prompts) or not all(judgement_ok(j) for j in lead):
             return False
-        return agree(judge(), lead)
+        return all(agree(judge(p, cat), j) for (p, cat), j in zip(prompts, lead))
 
     out = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
-    if not judgement_ok(out):
+    if not isinstance(out, list) or len(out) != len(prompts) or not all(judgement_ok(j) for j in out):
         raise gl.vm.UserError("malformed judgement")
     return out
 
@@ -390,15 +393,30 @@ class GenFightsCancer(gl.Contract):
 
     @gl.public.write
     def review_case(self, case_id: str) -> dict:
-        case = self._get(case_id)
-        if case["status"] != "OPEN":
-            raise gl.vm.UserError("only an OPEN case can be reviewed")
-        j = consensus(case["case"])
+        return self._review([str(case_id)])[0]
+
+    @gl.public.write
+    def review_cases(self, case_ids: str) -> list:
+        """A comma list of 1 to MAX_REVIEW OPEN case numbers, judged in one transaction."""
+        ids = [x.strip().upper() for x in str(case_ids).split(",") if x.strip()]
+        if not 1 <= len(ids) <= MAX_REVIEW or len(set(ids)) != len(ids):
+            raise gl.vm.UserError(f"send 1 to {MAX_REVIEW} different case numbers")
+        return self._review(ids)
+
+    def _review(self, ids: list) -> list:
+        cases = [self._get(i) for i in ids]
+        for case in cases:
+            if case["status"] != "OPEN":
+                raise gl.vm.UserError("only an OPEN case can be reviewed: " + case["case_id"])
+        js = consensus([case["case"] for case in cases])
         now = self._now()
-        case.update({"judgement": j, "outcome": j["outcome"], "decided_by": "VALIDATORS", "status": status_after(j["outcome"]), "reviewed_at": now})
-        self._put(case)
-        self._log(case_id, "REVIEW", now, {"outcome": j["outcome"], "status": case["status"]})
-        return {"case_id": case_id, "status": case["status"], "judgement": j}
+        out = []
+        for case, j in zip(cases, js):
+            case.update({"judgement": j, "outcome": j["outcome"], "decided_by": "VALIDATORS", "status": status_after(j["outcome"]), "reviewed_at": now})
+            self._put(case)
+            self._log(case["case_id"], "REVIEW", now, {"outcome": j["outcome"], "status": case["status"]})
+            out.append({"case_id": case["case_id"], "status": case["status"], "judgement": j})
+        return out
 
     @gl.public.write
     def escalate_stale(self, case_id: str) -> dict:

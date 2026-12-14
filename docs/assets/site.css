@@ -1,0 +1,91 @@
+/* Gen Fights Cancer, Brilliant Nodes style (shared with Gen for Med). Fonts: local @fontsource woff2 (SIL OFL 1.1, licences beside them). */
+@font-face { font-family: "Space Grotesk"; font-weight: 500; font-display: swap; src: url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+
+:root {
+  --ink: #0B0F1A; --paper: #F4F1EA; --gold: #F5B83D; --green: #3DDC97; --red: #FF6B5B;
+  --ink-2: #1A2030; --muted: #5C6272; --line: #D9D3C4; --amber: #E8A23A; --violet: #8B7BD8;
+  --sans: "Inter", system-ui, sans-serif; --head: "Space Grotesk", var(--sans); --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); }
+a { color: var(--ink); text-decoration-color: var(--gold); text-underline-offset: 3px; }
+header.top { background: var(--ink); color: var(--paper); }
+header.top .wrap { display: flex; align-items: center; gap: 24px; padding: 14px 24px; }
+header.top .brand { font: 700 20px var(--head); color: var(--paper); text-decoration: none; letter-spacing: -0.01em; }
+header.top .brand b { color: var(--gold); }
+header.top nav a { color: var(--paper); opacity: .85; margin-right: 18px; font-size: 14px; text-decoration: none; }
+header.top nav a[aria-current] { opacity: 1; border-bottom: 2px solid var(--gold); }
+.notice { background: var(--gold); color: var(--ink); font-size: 13px; }
+.notice .wrap { padding: 6px 24px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+main { padding: 28px 0 56px; }
+h1, h2, h3 { font-family: var(--head); letter-spacing: -0.015em; line-height: 1.15; }
+h1 { font-size: 40px; margin: 8px 0 12px; }
+h2 { font-size: 24px; margin: 36px 0 12px; }
+.lede { font-size: 19px; max-width: 760px; color: var(--ink-2); }
+.mono, code { font-family: var(--mono); font-size: 0.92em; }
+.search { display: flex; gap: 8px; margin: 22px 0 8px; }
+.search input { flex: 1; font: 16px var(--mono); padding: 12px 14px; border: 2px solid var(--ink); background: #fff; border-radius: 6px; }
+.search button { font: 600 15px var(--sans); padding: 0 18px; border: 0; border-radius: 6px; background: var(--ink); color: var(--paper); cursor: pointer; }
+.hint { color: var(--muted); font-size: 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 18px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.card .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .nct { font: 600 15px var(--mono); }
+.card h3 { font-size: 16px; margin: 6px 0 8px; font-family: var(--sans); font-weight: 600; }
+.card blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--gold); background: #FBF8F1; font-size: 14px; }
+.card .meta { color: var(--muted); font-size: 13px; }
+.badge { font: 600 12px var(--mono); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.v-MET, .v-STOPPED_EFFICACY { background: var(--green); color: var(--ink); }
+.v-NOT_MET, .v-STOPPED_FUTILITY, .v-STOPPED_SAFETY { background: var(--red); color: var(--ink); }
+.v-MIXED { background: var(--amber); color: var(--ink); }
+.v-STOPPED_OTHER { background: var(--violet); color: #fff; }
+.v-UNCLEAR, .v-NO_EVIDENCE, .v-NOT_ELIGIBLE, .v-NOT_FOUND, .v-PENDING { background: #E5E0D4; color: var(--ink-2); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
+.stat { background: var(--ink); color: var(--paper); border-radius: 10px; padding: 14px 16px; }
+.stat b { display: block; font: 700 30px var(--head); color: var(--gold); }
+.stat span { font-size: 13px; opacity: .85; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.bar { position: relative; height: 14px; background: #EEE9DD; border-radius: 3px; min-width: 160px; }
+.bar i { position: absolute; top: 0; bottom: 0; background: rgba(61, 220, 151, .35); }
+.bar b { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--ink); }
+.caveat { font-size: 14px; color: var(--ink-2); background: #fff; border: 1px dashed var(--muted); padding: 10px 14px; border-radius: 8px; }
+footer { background: var(--ink); color: var(--paper); font-size: 13px; }
+footer .wrap { padding: 20px 24px; opacity: .85; }
+footer a { color: var(--paper); }
+@media (max-width: 640px) { h1 { font-size: 30px; } header.top .wrap { flex-wrap: wrap; gap: 8px; } }
+/* v2.3 site: small print, scrolling tables on phones, the record line */
+.fine { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+.card details { margin-top: 6px; }
+.card summary { cursor: pointer; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.scroll table { min-width: 520px; }
+.record { font-size: 12px; opacity: .9; margin-top: 6px; word-break: break-all; }
+.headline { font-size: 18px; background: #fff; border-left: 4px solid var(--gold); padding: 10px 14px; border-radius: 6px; }
+details.tech { margin: 14px 0; font-size: 14px; }
+details.tech summary { cursor: pointer; color: var(--muted); }
+@media (max-width: 640px) {
+  .wrap { padding: 0 14px; }
+  header.top .wrap { padding: 10px 14px; }
+  header.top nav a { margin-right: 10px; font-size: 13px; }
+  .bar { min-width: 90px; }
+  .cards { grid-template-columns: 1fr; }
+  .search { flex-wrap: wrap; }
+}
+.card, .card blockquote, .headline, .caveat, .fine { overflow-wrap: anywhere; min-width: 0; }
+
+/* Gen Fights Cancer outcome badges */
+.o-CONSISTENT { background: var(--green); color: var(--ink); }
+.o-UNDER_CALL { background: var(--red); color: var(--ink); }
+.o-OVER_CALL { background: var(--amber); color: var(--ink); }
+.o-CANNOT_JUDGE, .o-NO_CONSENSUS { background: var(--violet); color: #fff; }
+.o-NOT_CHECKED, .o-PENDING { background: #E5E0D4; color: var(--ink-2); }
+.fine { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; font-size: 14px; margin: 8px 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }

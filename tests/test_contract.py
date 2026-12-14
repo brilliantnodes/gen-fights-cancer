@@ -319,3 +319,30 @@ def test_record_outcomes_batch(env):
     with env.vm.prank(addr("d")):
         with pytest.raises(Exception, match="registered arbiter"):
             env.c.record_outcomes(json.dumps([[ids[0], "BENIGN"]]))
+
+
+def test_review_cases_batch(env):
+    ids = [env.c.submit_case(case(i))["case_id"] for i in (1, 2, 3)]
+    say(env, answer())
+    out = env.c.review_cases(",".join(ids))
+    assert [o["status"] for o in out] == ["CLOSED"] * 3
+    assert env.vm.run_validator() is True
+
+
+def test_review_cases_one_disagreement_rejects_all(env):
+    ids = [env.c.submit_case(case(i))["case_id"] for i in (1, 2)]
+    say(env, answer())
+    env.c.review_cases(",".join(ids))
+    say(env, answer("UNDER_CALL", "4", "4"))
+    assert env.vm.run_validator() is False
+
+
+def test_review_cases_limits(env):
+    ids = [env.c.submit_case(case(i))["case_id"] for i in range(1, 8)]
+    with pytest.raises(Exception, match="1 to 6"):
+        env.c.review_cases(",".join(ids))
+    with pytest.raises(Exception, match="different"):
+        env.c.review_cases(ids[0] + "," + ids[0])
+    r = env.c.submit_case(case(9, category="2", mass_margins=["SPICULATED"]))
+    with pytest.raises(Exception, match="only an OPEN"):
+        env.c.review_cases(ids[0] + "," + r["case_id"])
