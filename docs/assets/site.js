@@ -17,7 +17,7 @@ const GFC = {
     CANNOT_JUDGE: "Cannot judge", NO_CONSENSUS: "Validators split", NOT_CHECKED: "Not checked", PENDING: "Waiting"},
   words: {CONSISTENT: "The category leads to the next step the findings call for. The case is closed.",
     UNDER_CALL: "The findings call for a more urgent next step than the category gives. Sent to another human reader.",
-    OVER_CALL: "The findings are all typically benign but the category sends the patient to biopsy. Sent to another human reader.",
+    OVER_CALL: "The validators judged the category higher than the findings call for. Sent to another human reader; this flag is not reliable on its own (see Back-test).",
     CANNOT_JUDGE: "The findings are missing or contradict each other. Sent to another human reader.",
     NO_CONSENSUS: "The validators did not agree within 60 minutes. Sent to another human reader.",
     NOT_CHECKED: "Category 0 (more imaging) and 6 (known cancer) are not checked: the next step is already set.",
@@ -26,7 +26,7 @@ const GFC = {
   rule: {R1: "irregular mass shape", R2: "architectural distortion", R3: "spiculated margin", R4: "microlobulated margin", R5: "indistinct margin",
     R6: "fine linear branching calcifications", R7: "fine pleomorphic calcifications", R8: "amorphous calcifications", R9: "linear distribution",
     R10: "segmental distribution", R11: "cleared tool scored the exam high", B1: "only typically benign findings"},
-  by: {RULE: "fixed rules in code", VALIDATORS: "validators, by full agreement", TIMEOUT: "timeout: no agreement in 60 minutes"},
+  by: {RULE: "fixed rules in code", VALIDATORS: "validators (accepted by majority)", TIMEOUT: "timeout: no agreement in 60 minutes"},
   words_of: (codes) => codes.map((x) => x.toLowerCase().replace(/_/g, " ")).join(", "),
   card(r) {
     const o = r.outcome || "PENDING";

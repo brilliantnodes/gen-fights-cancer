@@ -4,6 +4,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/site.css"></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">Gen <b>Fights</b> Cancer</a><nav><a href="index.html" aria-current="page">Cases</a><a href="results.html">Back-test</a><a href="method.html">Method</a><a href="data.html">Data</a></nav></div></header>
 <div class="notice"><div class="wrap"><b>Research record. Not medical advice, not a medical device, not for clinical use.</b> Every case here is a public, historical, de-identified finding from the CBIS-DDSM dataset. Talk to a doctor about any screening result.</div></div>
+<div class="notice"><div class="wrap"><b>Audit notice, 14 Dec 2026.</b> An independent audit of the v0.3 run found that 3 review transactions where validators split (18 cases) were retried until they were accepted, instead of being sent to a human as the method says. It also found that the false-alarm figure first shown here was redefined after the run; the figure set before the run is 48 of 248 benign findings flagged. The figures below are being corrected, and the held-out set is being re-run on a fixed contract (v0.4). Both runs will be published.</div></div>
 <main><div class="wrap">
 <h1>Does the screening category fit the reader's own findings?</h1>
 <p class="lede">A mammogram report ends in one BI-RADS category, and that category decides what happens next: routine screening, a follow-up scan or a biopsy. Gen Fights Cancer checks, on GenLayer, whether the category fits the findings the reader wrote down. Fixed rules run first; then each validator's own Artificial Intelligence Agent judges the case on its own. Only full agreement closes a case. Every doubt goes to another human reader.</p>
@@ -24,9 +25,9 @@ GFC.load().then(() => {
   const b = GFC.bt;
   if (b) document.getElementById("stats").innerHTML = [
     [`${b.network.caught} of ${b.low_cancers}`, "cancers filed at category 1 to 3 that were flagged for a second read"],
-    [`${b.network.benign_false_alarm} of ${b.benign}`, "benign findings flagged as under-called or unclear (false alarms)"],
+    [`${b.network.benign_flagged} of ${b.benign}`, "benign findings flagged (false alarms, as defined before the run)"],
     [`${b.checked - b.network.closed} of ${b.checked}`, "checked cases sent to a second human reader"],
-    [`${b.agreed} of ${b.reviewed}`, "validator reviews that reached full agreement"],
+    [`${b.agreed} of ${b.reviewed}`, "validator reviews accepted (by majority; 18 of these were retries, see notice)"],
     [`${b.cases}`, "held-out public cases in the record"]].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
   const show = (r) => { document.getElementById("out").innerHTML = r ? GFC.card(r) : `<div class="card">No case with that number in the record.</div>`; };
   const find = (q) => GFC.byId.get(q.trim().toUpperCase());

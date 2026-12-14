@@ -13,9 +13,9 @@ GFC.load().then(() => {
   const b = GFC.bt;
   if (b) document.getElementById("stats").innerHTML = [
     [`${b.network.caught} of ${b.low_cancers}`, "cancers filed at category 1 to 3 that were flagged for a second read"],
-    [`${b.network.benign_false_alarm} of ${b.benign}`, "benign findings flagged as under-called or unclear (false alarms)"],
+    [`${b.network.benign_flagged} of ${b.benign}`, "benign findings flagged (false alarms, as defined before the run)"],
     [`${b.checked - b.network.closed} of ${b.checked}`, "checked cases sent to a second human reader"],
-    [`${b.agreed} of ${b.reviewed}`, "validator reviews that reached full agreement"],
+    [`${b.agreed} of ${b.reviewed}`, "validator reviews accepted (by majority; 18 of these were retries, see notice)"],
     [`${b.cases}`, "held-out public cases in the record"]].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
   const show = (r) => { document.getElementById("out").innerHTML = r ? GFC.card(r) : `<div class="card">No case with that number in the record.</div>`; };
   const find = (q) => GFC.byId.get(q.trim().toUpperCase());
