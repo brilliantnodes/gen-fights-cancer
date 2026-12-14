@@ -1,0 +1,11 @@
+{
+ "address": "0xB6dEA8C5DdE96e36d24D91c4E8A17EE49Ee80BC3",
+ "network": "GenLayer Studio (studionet)",
+ "version": "gen-fights-cancer v0.4 (rules v0.2, 14 Dec 2026)",
+ "code_sha256": "753beeb67ae66bb7cfc919f11a4bd79c1aacb1769dfe3934a2345ad487663727",
+ "deploy_tx": "0xffade0679132852305f6bdae14bede25be0c181c52a87b6e0c4905b7c18fa1a3",
+ "explorer": "https://explorer-studio.genlayer.com/address/0xB6dEA8C5DdE96e36d24D91c4E8A17EE49Ee80BC3",
+ "run": "v04",
+ "started": "2026-12-14 14:57:16",
+ "finished": "2026-12-14 17:11:38"
+}
