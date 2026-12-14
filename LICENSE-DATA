@@ -1,0 +1,7 @@
+Data in data/ (CBIS-DDSM case description files)
+
+Source: Curated Breast Imaging Subset of DDSM (CBIS-DDSM), The Cancer Imaging Archive.
+Sawyer-Lee, R., Gimenez, F., Hoogi, A., & Rubin, D. (2016). https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY
+Licence: Creative Commons Attribution 3.0 Unported (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+Downloaded 14 Dec 2026 from https://www.cancerimagingarchive.net/collection/cbis-ddsm/ (checksums in data/SHA256SUMS.txt).
+The files are unchanged. Gen Fights Cancer uses only the descriptor codes, the assessment and the pathology columns.

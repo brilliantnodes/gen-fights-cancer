@@ -1,0 +1,2 @@
+# the live tools (tools/live.py) use genlayer-py 0.19.2 in their own venv
+genlayer-py==0.19.2
